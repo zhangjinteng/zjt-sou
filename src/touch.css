@@ -14,6 +14,9 @@
  --trim:0 0 0 .024em #0c2239,0 .054em 0 #0a192ee8,0 .1em .15em #03193188;
  --glass:linear-gradient(160deg,#132f46f5,#07182bee 62%,#193147f7);
 }
+/* Keep action labels and cooldowns beneath the map, backpack and pause dialogs. */
+.touch .playing #ui{isolation:isolate}
+.touch .playing.obscured #toast{visibility:hidden}
 .touch .playing #ui button{touch-action:none;translate:none}
 .touch .touch-icon{display:block;filter:drop-shadow(0 1px 1px #04122485)}
 .touch .vital,.touch .timer,.touch .gearhud button{
