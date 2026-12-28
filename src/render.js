@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {makeLobby} from './lobby.js'
 import {makeIsland} from './island.js'
 import {createOperator} from './operators.js'
+import {beacon,trail} from './beacon.js'
 import {dist,clamp,heroes} from './game.js'
 
 const cube=new T.BoxGeometry(),oct=new T.OctahedronGeometry(1),ball=new T.SphereGeometry(1,10,8)
@@ -136,6 +137,21 @@ function parachute(){
  })
  return {rig,harness,mask,dispose(){for(const mat of materials.values())mat.dispose()}}
 }
+// Slide in from the edge, then try the adjacent rays if a button or the
+// operator is in the way. The pointer itself always keeps its true bearing.
+function navAnchor(w,h,angle,center,rects,mx,my){
+ if(mx*2>w)return
+ const safe=Math.max(36,h*.078)
+ for(const offset of [0,.18,-.18,.36,-.36,.57,-.57,.87,-.87,1.2,-1.2,1.55,-1.55]){
+   const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset)
+   const edge=Math.min((w/2-mx)/Math.abs(dx),(h/2-my)/Math.abs(dy))
+   for(let d=edge;d>0;d-=my){
+     const x=w/2+dx*d,y=h/2+dy*d
+     if(Math.abs(x-center.x)<mx+safe&&Math.abs(y-center.y)<my+safe)break
+     if(!rects.some(r=>x+mx>r.left&&x-mx<r.right&&y+my>r.top&&y-my<r.bottom))return {x,y}
+   }
+ }
+}
 const v=new T.Vector3(),aimLine=new T.Raycaster()
 export class View{
  constructor(canvas,overlay,profile){
@@ -153,6 +169,7 @@ export class View{
    this.lobby.add(this.star.root);this.since=this.t;this.angle=.28
  }
  resize(){
+   this.navLayout=null
    const w=this.w=innerWidth,h=this.h=innerHeight
    const px=this.profile.quality?Math.min(devicePixelRatio,1.75,2200/Math.max(w,h)):Math.min(1,1300/Math.max(w,h))
    this.r.shadowMap.enabled=!!this.profile.quality
@@ -203,6 +220,9 @@ export class View{
    const g=this.dynamic=new T.Group();this.field.add(g)
    this.actor=new Map();this.caches=new Map();this.tracers=[];this.bits=[];this.popups=[];this.shake=0
    this.pads=run.exits.map(e=>{const pad=landing(e);g.add(pad.g);return pad})
+   this.station=run.operation?.site?beacon(run.map.id,run.operation.site):null
+   if(this.station)g.add(this.station.root)
+   this.trail=trail();g.add(this.trail.root)
    this.air=parachute();g.add(this.air.rig)
    this.wave=ring(g,1,.088,run.ability.color,.075,.79)
    this.aura=mesh(g,ball,run.ability.color,0,1,0,1.18,1.25,1.18,true,.16)
@@ -214,6 +234,7 @@ export class View{
  homeAgain(){
    for(const {m} of this.bits)m.material.dispose()
    this.air.dispose()
+   this.station?.dispose();this.trail.dispose()
    this.field.remove(this.dynamic);this.dynamic.clear()
    this.run=null;this.resize();this.select()
  }
@@ -290,6 +311,11 @@ export class View{
    const run=this.run,p=run.p,t=run.time
    this.lamp.position.set(p.x,3.25,p.z+.68)
    this.camera(dt);this.island.update(t)
+   if(this.station){
+     const {fraction,activated,kind}=run.operation
+     this.station.update(t,fraction,!activated||(kind==='defend'&&fraction<1),p)
+   }
+   this.heading=this.trail.update(run)
    this.updateActor(p,t,true)
    this.circle.position.set(p.x,.049,p.z)
    this.aura.visible=!!p.power&&!run.pulse;this.wave.visible=!!p.power
@@ -301,16 +327,19 @@ export class View{
      if(run.pulse&&age>.72)this.wave.visible=false
    }
    const d=run.drop
+   // Both masks use drawing-buffer pixels. The terrain also tests depth so
+   // nearby cover behind the hero is unaffected by the foreground cutout.
+   const {width,height}=this.r.domElement
+   const {x,y,z}=v.set(p.x,1,p.z).project(this.cam)
+   const metre=(v.set(p.x+1,1,p.z).project(this.cam).x-x)*width/2
+   const sight=this.island.sight
+   sight.set((x+1)*width/2,(y+1)*height/2,metre,(z+1)/2)
    this.air.rig.visible=d?.eta>0
    if(this.air.rig.visible){
      this.air.rig.position.set(d.x,0,d.z)
      this.air.harness.position.y=d.eta*1.35
      this.air.harness.rotation.z=.11*Math.sin(t*3)*Math.min(1,d.eta)
-     // gl_FragCoord uses drawing-buffer pixels and a bottom-left origin.
-     const {width,height}=this.r.domElement
-     const {x,y}=v.set(p.x,1,p.z).project(this.cam)
-     const metre=(v.set(p.x+1,1,p.z).project(this.cam).x-x)*width/2
-     this.air.mask.set((x+1)*width/2,(y+1)*height/2,metre)
+     this.air.mask.set(sight.x,sight.y,metre)
    }
    for(const [b,obj] of this.caches)if(b.expired){this.dynamic.remove(obj.root);this.caches.delete(b)}
    this.aimer.position.set(p.x,0,p.z);this.aimer.rotation.y=p.angle;this.aimer.visible=!p.roll&&!p.heal&&!run.search
@@ -352,6 +381,7 @@ export class View{
    const c=this.ctx,w=this.w,h=this.h,r=this.run,p=r.p
    c.clearRect(0,0,w,h)
    c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#14283d';c.lineJoin='round'
+   if(this.heading)this.paintNavigation()
    function label(x,y,text,color='#fff',size=15){
      c.font='1000 '+size+'px system-ui,sans-serif';c.lineWidth=4;c.fillStyle=color
      c.strokeText(text,x,y);c.fillText(text,x,y)
@@ -379,16 +409,50 @@ export class View{
      }
      if(q.x>0&&q.y>0&&q.x<w&&q.y<h)label(q.x,q.y,r.drop.eta?'空投抵达 '+Math.ceil(r.drop.eta)+'s':'空投 '+Math.ceil(r.drop.ttl)+'s','#ffefbd',14)
    }
-   if(!r.exit){
-     const e=r.targetExit,q=this.point(e,1.1),center=this.point(p)
-     const a=Math.atan2(q.y-center.y,q.x-center.x)
-     const t=clamp(Math.min((w*.5-60)/Math.abs(q.x-center.x),(h*.5-96)/Math.abs(q.y-center.y)),0,1)
-     const x=center.x+(q.x-center.x)*t,gap=this.exitGap
-     let y=center.y+(q.y-center.y)*t
-     if(gap&&x+40>gap.left)y=clamp(y,gap.top+16,gap.bottom-36)
-     c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#3effb7';c.lineWidth=2.8
-     c.beginPath();c.moveTo(14,0);c.lineTo(-9,10);c.lineTo(-5,0);c.lineTo(-9,-10);c.closePath();c.fill();c.stroke();c.restore()
-     label(x,y+22,'撤离 '+Math.ceil(dist(p,e))+'m','#93ffda',13)
+ }
+ // Read control bounds only when the HUD changes. Leave both thumb arcs,
+ // the search prompt and the player's silhouette clear in every orientation.
+ navBounds(){
+   const doc=this.overlay.ownerDocument
+   const search=doc.getElementById('searchlabel')
+   const key=[!!doc.getElementById('bar')?.hidden,search?.parentElement.hidden?null:search?.textContent,
+     doc.getElementById('zone')?.textContent,doc.getElementById('toast')?.textContent].join()
+   if(this.navLayout?.key!==key){
+     const controls=doc.querySelectorAll('#ui > :not(#hurt,.fight,#actions),#ui .fight button,#actions > *,#toast.shown')
+     const rects=Array.from(controls,el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
+     this.navLayout={key,rects}
    }
+   return this.navLayout.rects
+ }
+ paintNavigation(){
+   const c=this.ctx,{w,h,heading}=this,{p,nav}=this.run
+   const center=this.point(p,1),foot=this.point(p)
+   // Project just one metre, since distant targets can be behind the camera.
+   const k=1/Math.max(.01,Math.hypot(heading.x,heading.z))
+   const q=this.point({x:p.x+heading.x*k,z:p.z+heading.z*k})
+   const angle=Math.atan2(q.y-foot.y,q.x-foot.x)
+   const size=clamp(Math.round(Math.min(w,h)/47),11,15)
+   const rects=this.navBounds(),half=size+3
+   c.save()
+   c.font='900 '+size+'px system-ui,sans-serif'
+   const meters=nav.meters+'m',mw=c.measureText(meters).width
+   const name=nav.target.name||'标记点'
+   const title=heading.turn?'前方'+heading.turn+' · '+name:name
+   for(const text of heading.turn?[title,heading.turn,'']:[title,'']){
+     const len=text?c.measureText(text).width+7:0,width=len+mw+half*2+12
+     const pos=navAnchor(w,h,angle,center,rects,width/2+12,half+12)
+     if(!pos)continue
+     c.translate(pos.x-width/2,pos.y)
+     c.beginPath();c.roundRect(0,-half,width,half*2,half)
+     c.fillStyle='#0c253cef';c.fill()
+     c.strokeStyle=nav.color;c.lineWidth=1.5;c.stroke()
+     c.textAlign='left';c.fillStyle='#fff'
+     c.fillText(text,half*2+2,0)
+     c.fillStyle=nav.color;c.fillText(meters,half*2+2+len,0)
+     c.translate(half+1,0);c.rotate(angle);c.scale(size/13,size/13)
+     c.beginPath();c.moveTo(10,0);c.lineTo(-7,7);c.lineTo(-4,0);c.lineTo(-7,-7);c.closePath();c.fill()
+     break
+   }
+   c.restore()
  }
 }

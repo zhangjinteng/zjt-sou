@@ -1,5 +1,7 @@
 import {updateDrop} from './drop.js'
 import {mapFor} from './maps.js'
+import {recordDaily} from './daily.js'
+import {createOperation,settleOperation,updateOperation} from './operations.js'
 export const skills=[
  {name:'疾速爆发',icon:'Zap',hint:'5 秒内移速和射速提升 45%',duration:5,cd:20,color:0xffab29},
  {name:'冰霜脉冲',icon:'Waves',hint:'冻结周围 10 米的守卫 4 秒，消除来弹',duration:4,cd:22,color:0x8beeff},
@@ -43,7 +45,7 @@ export const bonus=(u,s)=>u[4]+s[u[0]]*u[5]
 export const cost=lv=>[650,1450,2900,5200][lv]
 export function fresh(){
  return {coins:1200,hero:0,weapon:0,mode:0,mapId:'port',unlocked:[0],stock:loot.map(()=>0),claimed:[],bag:0,armor:0,med:0,
-   wins:0,boxes:0,kills:0,boss:0,best:0,night:0,raids:0,sound:true,quality:1,shake:true,fps:false}
+   wins:0,boxes:0,kills:0,boss:0,best:0,night:0,raids:0,medals:{},sound:true,quality:1,shake:true,fps:false}
 }
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
@@ -51,9 +53,17 @@ const digits=new Intl.NumberFormat('en-US',{maximumFractionDigits:0})
 export const money=n=>digits.format(n)
 export const clock=t=>[Math.floor(Math.ceil(t)/60),Math.ceil(t)%60].map(n=>String(n).padStart(2,'0')).join(':')
 export function credit(save,run){
+ if(!run.closed||run.credited)return
+ run.credited=true
+ run.dailyChanges=recordDaily(save,run)
  save.raids++;save.boxes+=run.searched;save.kills+=run.kills;save.boss+=run.elite
  if(run.win){
-   save.wins++;if(save.mode===2)save.night++
+   save.medals??={}
+   const {medals}=save,id=run.map.id
+   const earned=1|(run.operation.complete?2:0)|(run.elite?4:0)
+   run.newMedals=earned&~medals[id]
+   medals[id]|=earned
+   save.wins++;if(run.mode===2)save.night++
    save.best=Math.max(save.best,run.value)
    for(const item of run.bag)save.stock[item.id]++
    save.coins+=run.bounty
@@ -67,9 +77,9 @@ const EPS=1e-9, exitRadius=2.35, exitSeconds=3
 
 // On entry or exit, intersect the movement segment with the circle. Interpolating
 // the two distances alone loses time when approaching the boundary at an angle.
-function timeInExit(dt,startX,startZ,p,zone,endsInside){
+function timeInCircle(dt,startX,startZ,p,zone,radius,endsInside){
  const x=startX-zone.x,z=startZ-zone.z
- const c=x*x+z*z-exitRadius**2,startsInside=c<0
+ const c=x*x+z*z-radius**2,startsInside=c<0
  if(startsInside===endsInside)return startsInside?dt:0
  const dx=p.x-startX,dz=p.z-startZ
  const a=dx*dx+dz*dz,b=x*dx+z*dz
@@ -96,6 +106,7 @@ export class Raid {
   // Keep one quick tutorial cache within sight of spawn, then distribute by sector.
   this.spawnBox(...map.first,false)
   for(const cache of map.caches)this.spawnBox(...cache)
+  this.operation=createOperation(this,seed)
   this.addEnemy(...map.boss,true)
   this.addEnemy(...map.patrol)
   for(const exit of this.exits){
@@ -199,9 +210,13 @@ export class Raid {
   this.search={box,elapsed:0,dur:box.drop?.2:box.rare?1.15:.68};this.emit('search')
  }
  closestBox(){
+  // Do not let a guard's drop steal the interact prompt from a marked
+  // cache, or interrupt a search that is still in range and in sight.
+  const focus=this.search?.box??this.nav?.focus
   let near=null,d=2.55
   for(const box of this.boxes){
    const len=dist(box,this.p)
+   if(box===focus&&!box.open&&len<2.55&&this.visible(box,this.p))return box
    if(!box.open&&len<d&&this.visible(box,this.p)){near=box;d=len}
   }
   return near
@@ -342,7 +357,7 @@ export class Raid {
  finish(reason){
   if(this.closed)return
   this.closed=true;this.win=reason==='撤离';this.reason=reason
-  if(this.win)this.bounty=Math.floor((180+this.kills*55+this.value*.12+this.elite*450)*this.spec.mult)
+  if(this.win)this.bounty=Math.floor((180+this.kills*55+this.value*.12+this.elite*450)*this.spec.mult)+settleOperation(this)
   this.emit('end')
  }
  step(dt,input){
@@ -422,9 +437,14 @@ export class Raid {
    if(done)this.shots.splice(i,1)
    if(this.closed)return
   }
+  const op=this.operation
+  if(!op.ready){
+   const inside=dist(p,op.site)<op.site.radius
+   updateOperation(this,timeInCircle(dt,startX,startZ,p,op.site,op.site.radius,inside),inside)
+  }
   this.targetExit=this.closestExit()
   this.exit=dist(p,this.targetExit)<exitRadius?this.targetExit:null
-  this.exiting+=timeInExit(dt,startX,startZ,p,this.targetExit,!!this.exit)
+  this.exiting+=timeInCircle(dt,startX,startZ,p,this.targetExit,exitRadius,!!this.exit)
   // The step is capped at the raid deadline. An exact tie is a valid extraction.
   if(this.exiting>=exitSeconds-EPS){
    this.exiting=exitSeconds

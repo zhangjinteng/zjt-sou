@@ -265,7 +265,7 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
  .items{grid-template-columns:repeat(4,1fr)}
  .option small,.row small,.steps small{white-space:normal}
  .bindings{grid-template-columns:repeat(2,1fr)}
- .timer{top:11rem;left:1.7rem;transform:none}
+ .timer{top:13rem;left:1.7rem;transform:none}
  .hints{display:none}
  #toast{top:20%}
  .playing #toast{top:max(20%,15rem);max-width:92%}

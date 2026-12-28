@@ -153,6 +153,23 @@ function paintPort({rect,disc,line,random}){
 function detailKit(scene,ground){
   const blocks=[],chunks=new Map(), palette=new Map(),templates=new Map();
   const material=new T.MeshLambertMaterial({vertexColors:true});
+  // Fade only foreground cover directly over the player. Dithering keeps the
+  // opaque terrain batches, depth tests and shadows intact, even under a roof.
+  const sight=new T.Vector4(0,0,1,-1);
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.sight={value:sight};
+    shader.fragmentShader='uniform vec4 sight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      if (gl_FragCoord.z < sight.w) {
+        vec2 delta = (gl_FragCoord.xy - sight.xy) / sight.z;
+        float radius2 = dot(delta, delta);
+        if (radius2 < 2.25) {
+          float grain = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711,.005837))));
+          if (grain > smoothstep(0.42, 2.25, radius2)) discard;
+        }
+      }
+    `);
+  };
   let ox=0,oz=0,angle=0,cs=1,sn=0;
   const matrix=new T.Matrix4(),normal=new T.Matrix3(),point=new T.Vector3(),q=new T.Quaternion();
   const euler=new T.Euler(),stretch=new T.Vector3();
@@ -218,7 +235,7 @@ function detailKit(scene,ground){
     chunks.clear();
     for(const geo of templates.values())geo.dispose();
   }
-  return {box,drum,puff,prop,blocks,finish};
+  return {box,drum,puff,prop,blocks,finish,sight};
 }
 
 function addGround(scene,ground){
@@ -273,7 +290,7 @@ export function makeIsland(scene,map){
   const build=map?.build??buildPort;
   build({...kit,scene,moving,random});
   kit.finish();
-  return {blocks:kit.blocks,terrain:ground.map.image,update(t){
+  return {blocks:kit.blocks,sight:kit.sight,terrain:ground.map.image,update(t){
     for(const animate of moving)animate(t);
   }};
 }

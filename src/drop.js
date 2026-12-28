@@ -6,6 +6,7 @@ function landingSite(run) {
     Math.hypot(spot.x, spot.z) < 13 &&
     Math.hypot(spot.x - run.p.x, spot.z - run.p.z) > 7 &&
     run.clear(spot.x, spot.z, 1.35) &&
+    (!run.operation || Math.hypot(spot.x-run.operation.site.x,spot.z-run.operation.site.z)>3.6) &&
     run.boxes.every(box => Math.hypot(spot.x - box.x, spot.z - box.z) > 3.8)
   )
 }

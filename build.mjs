@@ -1,7 +1,7 @@
 import {build} from 'esbuild'
 import {readFileSync as read,writeFileSync as write} from 'node:fs'
 const js=(await build({entryPoints:['src/main.js'],platform:'browser',bundle:true,minify:true,legalComments:'inline',write:false,target:'es2020'})).outputFiles[0].text
-const style=read('src/main.css','utf8')+'\n'+read('src/touch.css','utf8')
+const style=['main','touch','task-board','tactical'].map(name=>read('src/'+name+'.css','utf8')).join('\n')
 const licenses=['three/LICENSE','lucide/LICENSE'].map(s=>read('node_modules/'+s,'utf8')).join('\n')
 write('index.html',`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">

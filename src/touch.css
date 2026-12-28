@@ -112,7 +112,7 @@
  .touch .fight .reload-key{right:.32em;bottom:2.67em}
  .touch .fight .heal{right:3.5em}
  .touch #actions .gold{right:4em;bottom:calc(2.18em + var(--lift))}
- .touch .timer{left:max(var(--left),calc(.19 * var(--u)));transform:none;top:calc(max(var(--top),.18 * var(--u)) + max(60px,1.02 * var(--u)))}
+ .touch .timer{left:max(var(--left),calc(.19 * var(--u)));transform:none;top:calc(max(var(--top),.18 * var(--u)) + 9em)}
  .touch #bar{bottom:calc(4.1em + var(--lift))}
 }
 @media (max-width:345px){

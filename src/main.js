@@ -1,6 +1,9 @@
 import {Raid,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
 import {I,coin} from './art.js'
-import {dialog,lobby,btn,icon,worth,updatePlan} from './panels.js'
+import {dialog,lobby,btn,icon,worth,updatePlan,routePanel} from './panels.js'
+import {claimDaily} from './daily.js'
+import {navigate,updateNavigation} from './navigation.js'
+import {pinAt} from './route.js'
 import {mapFor} from './maps.js'
 import {View} from './render.js'
 import {Sound} from './sound.js'
@@ -44,6 +47,7 @@ function clearInput(from,to){
 }
 function show(id=''){
  clearInput(modal,id)
+ if(id==='map')navigate(run)
  const y=modal===id?panel.querySelector('article')?.scrollTop:0
  modal=id;panel.innerHTML=id?dialog(id,s,run):''
  ui.inert=!!id
@@ -51,6 +55,19 @@ function show(id=''){
  if(y)panel.querySelector('article').scrollTop=y
  if(id==='map')radar($('bigmap'),run,view.island.terrain,true)
 }
+// Keep the paused map open while adjusting a route. Do not reset held keys.
+function setRoute(mode,pin){
+ navigate(run,mode,pin)
+ $('route-panel').innerHTML=routePanel(run)
+ radar($('bigmap'),run,view.island.terrain,true)
+ radarTime=-1
+}
+panel.addEventListener('click',e=>{
+ if(modal!=='map'||e.target.id!=='bigmap')return
+ const rect=e.target.getBoundingClientRect()
+ const pin=pinAt(run,(e.clientX-rect.left)/rect.width*70-35,(e.clientY-rect.top)/rect.height*70-35)
+ if(pin){setRoute('pin',pin);sound('click')}
+})
 panel.addEventListener('change',e=>{
  if(modal==='mode'){sound('click');updatePlan(panel,e.target)}
 })
@@ -93,16 +110,18 @@ function start(){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(run)view.homeAgain()
    run=new Raid(s,view.prepare(map),Date.now(),event)
+   navigate(run)
    view.start(run);radarTime=-1;ready=true;hud()
    view.render(0);hudUpdate();last=sampling=performance.now();frames=0;meter.textContent='';sound('start')
-   message('搜索发光补给箱，再去绿色撤离点坚持 3 秒',4200)
+   message('搜发光箱，进绿圈 3 秒撤离 · 可选委托在青色圈内激活',4200)
  }))
 }
 function hud(){
  ui.innerHTML=`<div id="hurt"></div>
  <div class="vital glass"><div class="status"><b>${run.hero.name}</b><span>${I('Shield')}<span id="armor"></span></span></div>
  <div class="health"><i id="hp"></i><b id="hptext"></b></div>
- <div class="counts"><span>${I('Skull')}<b id="kills"></b></span><span>${I('BriefcaseMedical')}<b id="meds"></b></span><span>${coin}<b id="value"></b></span></div></div>
+ <div class="counts"><span>${I('Skull')}<b id="kills"></b></span><span>${I('BriefcaseMedical')}<b id="meds"></b></span><span>${coin}<b id="value"></b></span></div>
+ ${btn('map',I('Target')+'<b id="assignment"></b>'+I('ChevronRight'),'tracker','查看战场委托')}</div>
  <div class="timer glass">${I('Clock3')}<b id="clock"></b><small id="zone"></small></div>
  <div class="minitools">${icon('pause','Pause','暂停')}${btn('map','<canvas id="mini"></canvas><span>'+I('Maximize')+'</span>','radar','战术地图')}</div>
  <div class="gearhud">${btn('bag',T('bag')+I('Backpack')+'<b id="capacity"></b>','glass','背包')}
@@ -117,18 +136,12 @@ function hud(){
  ${btn('roll',T('roll')+I('Zap')+'<kbd>空格</kbd><b id="cd"></b><small>翻滚</small>','round roll','翻滚')}
  ${btn('reload',T('reload')+'<small>换弹</small>','round reload-key','换弹')}
  ${btn('assist',T('fire')+I('Crosshair')+'<kbd>F</kbd>','round fire','按住自动射击')}</div>`
- measureTouchHud()
-}
-// Cache the clear space between the minimap and the right thumb arc on layout changes.
-function measureTouchHud(){
- if(!ready||!document.body.classList.contains('touch'))return
- const reload=ui.querySelector('.reload-key').getBoundingClientRect()
- const map=ui.querySelector('.radar').getBoundingClientRect()
- view.exitGap={left:Math.min(reload.left,map.left),top:map.bottom,bottom:reload.top}
 }
 const set=(id,text)=>{const el=$(id);if(el.textContent!==String(text))el.textContent=text}
 function hudUpdate(){
  const r=run,p=r.p
+ updateNavigation(r)
+ set('assignment',r.nav.label)
  set('clock',clock(Math.max(0,r.left)));$('clock').classList.toggle('rush',r.left<31);set('zone',r.zone)
  set('kills',r.kills);set('meds',p.meds);set('medcount',p.meds);set('value',money(r.value));set('armor',p.shield)
  $('hp').style.width=(100*p.health/r.hero.hp)+'%';set('hptext',p.health+' / '+r.hero.hp)
@@ -136,11 +149,16 @@ function hudUpdate(){
  set('capacity',r.bag.length+' / '+r.capacity);set('ammo',p.ammo+' / '+p.reserve);set('cd',p.cd?p.cd.toFixed(1):'')
  set('powercd',p.power?Math.ceil(p.power):p.cool?Math.ceil(p.cool):'')
  $('powercd').parentElement.classList.toggle('active',!!p.power)
- const [msg,k]=r.exit?['正在撤离 · '+Math.ceil(3-r.exiting)+' 秒',r.exiting/3]:r.search?['搜索中',r.search.elapsed/r.search.dur]:p.heal?['急救中',1-p.heal/1.35]:p.reload?['换弹中',1-p.reload/r.gun.load]:['',0]
+ const op=r.operation,wrongExit=op.ready&&op.exit!=null&&r.exit!==r.exits[op.exit]
+ const [msg,k]=r.exit?[(wrongExit?'此处撤离无委托奖':'正在撤离')+' · '+Math.ceil(3-r.exiting)+' 秒',r.exiting/3]
+  :r.search?['搜索中',r.search.elapsed/r.search.dur]:p.heal?['急救中',1-p.heal/1.35]:p.reload?['换弹中',1-p.reload/r.gun.load]
+  :!op.activated&&op.elapsed?['激活'+op.site.name,op.fraction]
+  :op.activated&&op.kind==='defend'&&!op.ready?[Math.hypot(p.x-op.site.x,p.z-op.site.z)<=op.site.radius?'正在守点':'返回青圈继续守点',op.fraction]
+  :['',0]
  $('bar').hidden=!msg;set('progress',msg);$('fill').style.width=k*100+'%'
  const box=r.nearest
  ui.querySelector('[data-do="search"]').hidden=!box||!!r.search
- if(box)set('searchlabel',box.drop?'拾取战利品':box.air?'搜索空投':box.rare?'搜索高级补给':'搜索补给箱')
+ if(box)set('searchlabel',op.activated&&box===op.cargo?'搜取'+op.item:box.drop?'拾取战利品':box.air?'搜索空投':box.rare?'搜索高级补给':'搜索补给箱')
  if(r.time-radarTime>.076){radar($('mini'),r,view.island.terrain);radarTime=r.time}
 }
 function transact(n){
@@ -154,7 +172,8 @@ function doAction(action){
  if(id==='fullscreen')return toggleFullscreen(document,message)
  if(id==='close')return dismiss()
  if(id==='quit')return run.finish('放弃')
- if(['hero','gear','store','tasks','guide','settings','mode','map','pause','bag','leave'].includes(id))return show(id)
+ if(id==='route')return setRoute(arg)
+ if(['hero','gear','store','tasks','journey','career','guide','settings','mode','map','pause','bag','leave'].includes(id))return show(id)
  if(id==='search')return run.interact()
  if(id==='reload')return run.reload()
  if(id==='roll'){controls.move(stick,true);return run.dodge(input.x,input.z)}
@@ -170,6 +189,14 @@ function doAction(action){
    return
  }
  switch(id){
+ case 'claimday':{
+   const reward=claimDaily(s,arg)
+   if(reward){sound('buy');message('已领取 '+money(reward)+' 金币')}
+   else message('请查看今天的任务进度')
+   break}
+ case 'pickmap':
+   s.mapId=mapFor(arg).id
+   show();message('已选用'+mapFor(arg).name);break
  case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
  case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break
  case 'confirmplan':
@@ -198,7 +225,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('pointerdown',e=>{
  audio.unlock()
  if(e.pointerType==='touch'&&!document.body.classList.contains('touch')){
-   document.body.classList.add('touch');measureTouchHud()
+   document.body.classList.add('touch');view.navLayout=null
  }
  if(modal||e.button!==0)return
  if(ready&&touch.down(e))return
@@ -252,7 +279,10 @@ document.addEventListener('keyup',e=>controls.up(e.code))
 function suspend(){clearInput();if(ready&&!modal)show('pause')}
 window.addEventListener('blur',suspend)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
-window.addEventListener('resize',()=>{view.resize();measureTouchHud();view.render(0)})
+window.addEventListener('resize',()=>{
+ view.resize();view.render(0)
+ if(modal==='map')radar($('bigmap'),run,view.island.terrain,true)
+})
 function tick(time){
  requestAnimationFrame(tick)
  const dt=clamp((time-last)/1000,0,.1);last=time
