@@ -1,0 +1,235 @@
+import {Raid,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
+import {I,coin} from './art.js'
+import {dialog,lobby,btn,icon,worth} from './panels.js'
+import {View} from './render.js'
+import {Sound} from './sound.js'
+import {radar} from './radar.js'
+import {createControls} from './input.js'
+import {createNotifications} from './notifications.js'
+
+const $=id=>document.getElementById(id)
+const game=$('game'),ui=$('ui'),panel=$('dialog'),world=$('world'),overlay=document.createElement('canvas')
+$('motion').append(overlay)
+const meter=document.createElement('output')
+meter.className='meter';meter.hidden=true;game.append(meter)
+let sampling=0,frames=0
+const key='tail-ops:profile:v1',s=fresh(),audio=new Sound()
+try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+const persist=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+const sound=id=>{if(s.sound)audio.play(id,s.weapon)}
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch')
+let view,run,modal='',drag,mouse,last=0,radarTime=-1,ready=false
+const controls=createControls(),{pressed,input,held}=controls
+let stick=null,trigger=null,shooter=null
+const {message,pickup,clear:clearMessages}=createNotifications(text=>{
+ $('toast').textContent=text
+ $('toast').className=text?'shown':''
+})
+function clearInput(from,to){
+ controls.reset(from,to);mouse=drag=trigger=stick=shooter=null
+ if($('knob'))$('knob').style.transform=''
+}
+function show(id=''){
+ clearInput(modal,id)
+ const y=modal===id?panel.querySelector('article')?.scrollTop:0
+ modal=id;panel.innerHTML=id?dialog(id,s,run):''
+ ui.inert=!!id
+ game.classList.toggle('obscured',!!id)
+ if(y)panel.querySelector('article').scrollTop=y
+ if(id==='map')radar($('bigmap'),run,true)
+}
+function dismiss(){
+ show(run&&['guide','settings','leave'].includes(modal)?'pause':'')
+}
+function home(){
+ if(run)view.homeAgain()
+ run=null;ready=false;show();clearMessages();game.className='';ui.innerHTML=lobby(s)
+}
+function event(id,data){
+ view.event(id,data)
+ if(id==='end'){
+   credit(s,run);persist();clearMessages();sound(run.win?'win':'lose');show('end');return
+ }
+ if(id==='note')return message(data)
+ if(id==='power')message(data.name+' · '+data.hint,1600)
+ if(id==='loot')pickup(data)
+ if(id==='kill'&&data.boss)message('队长已击败！记得拾取金冠')
+ sound(id)
+}
+function start(){
+ show();clearMessages();ready=false;game.className='playing'
+ ui.innerHTML='<div class="loading">'+I('Crosshair')+'正在前往晴湾港…</div>'
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(run)view.homeAgain()
+   run=new Raid(s,view.prepare(),Date.now(),event)
+   view.start(run);radarTime=-1;ready=true;hud()
+   view.render(0);hudUpdate();last=sampling=performance.now();frames=0;meter.textContent='';sound('start')
+   message('搜索发光补给箱，再去绿色撤离点坚持 3 秒',4200)
+ }))
+}
+function hud(){
+ ui.innerHTML=`<div id="hurt"></div>
+ <div class="vital glass"><div class="status"><b>${run.hero.name}</b><span>${I('Shield')}<span id="armor"></span></span></div>
+ <div class="health"><i id="hp"></i><b id="hptext"></b></div>
+ <div class="counts"><span>${I('Skull')}<b id="kills"></b></span><span>${I('BriefcaseMedical')}<b id="meds"></b></span><span>${coin}<b id="value"></b></span></div></div>
+ <div class="timer glass">${I('Clock3')}<b id="clock"></b><small id="zone"></small></div>
+ <div class="minitools">${icon('pause','Pause','暂停')}${btn('map','<canvas id="mini"></canvas><span>'+I('Maximize')+'</span>','radar','战术地图')}</div>
+ <div class="gearhud">${btn('bag',I('Backpack')+'<b id="capacity"></b>','glass','背包')}
+ ${btn('reload','<div><small>'+run.gun.name+' · '+run.gun.type+'</small><b id="ammo"></b></div>'+I('RefreshCw'),'glass ammo','换弹')}</div>
+ <div class="hints glass"><kbd>WASD</kbd>移动 <kbd>鼠标</kbd>射击 <kbd>F</kbd>自动射击 <kbd>E</kbd>搜索 <kbd>R</kbd>换弹 <kbd>Q</kbd>治疗 <kbd>C</kbd>技能 <kbd>空格</kbd>翻滚 <kbd>M</kbd>地图</div>
+ <div id="actions"><div id="bar" class="glass"><b id="progress"></b><div><i id="fill"></i></div></div>
+ ${btn('search','<kbd>E</kbd>'+I('PackageOpen')+'<b id="searchlabel">搜索</b>','gold','搜索')}</div>
+ <div class="pad" id="pad"><i id="knob"></i></div>
+ <div class="fight">${btn('power',I(run.ability.icon)+'<kbd>C</kbd><b id="powercd"></b><small>'+run.ability.name+'</small>','round skill',run.ability.name)}${btn('heal',I('BriefcaseMedical')+'<kbd>Q</kbd>','round','急救')}${btn('roll',I('Zap')+'<kbd>空格</kbd><b id="cd"></b>','round','翻滚')}${btn('assist',I('Crosshair')+'<kbd>F</kbd>','round fire','按住自动射击')}</div>`
+}
+const set=(id,text)=>{const el=$(id);if(el.textContent!==String(text))el.textContent=text}
+function hudUpdate(){
+ const r=run,p=r.p
+ set('clock',clock(Math.max(0,r.left)));$('clock').classList.toggle('rush',r.left<31);set('zone',r.zone)
+ set('kills',r.kills);set('meds',p.meds);set('value',money(r.value));set('armor',p.shield)
+ $('hp').style.width=(100*p.health/r.hero.hp)+'%';set('hptext',p.health+' / '+r.hero.hp)
+ $('hurt').style.opacity=p.hit*1.75
+ set('capacity',r.bag.length+' / '+r.capacity);set('ammo',p.ammo+' / '+p.reserve);set('cd',p.cd?p.cd.toFixed(1):'')
+ set('powercd',p.power?Math.ceil(p.power):p.cool?Math.ceil(p.cool):'')
+ $('powercd').parentElement.classList.toggle('active',!!p.power)
+ const [msg,k]=r.exit?['正在撤离 · '+Math.ceil(3-r.exiting)+' 秒',r.exiting/3]:r.search?['搜索中',r.search.elapsed/r.search.dur]:p.heal?['急救中',1-p.heal/1.35]:p.reload?['换弹中',1-p.reload/r.gun.load]:['',0]
+ $('bar').hidden=!msg;set('progress',msg);$('fill').style.width=k*100+'%'
+ const box=r.nearest
+ ui.querySelector('[data-do="search"]').hidden=!box||!!r.search
+ if(box)set('searchlabel',box.drop?'拾取战利品':box.air?'搜索空投':box.rare?'搜索高级补给':'搜索补给箱')
+ if(r.time-radarTime>.076){radar($('mini'),r);radarTime=r.time}
+}
+function transact(n){
+ if(s.coins<n){message('金币不足，试试出售仓库物资');return false}
+ s.coins-=n;sound('buy');return true
+}
+function doAction(action){
+ const [id,arg]=action.split(':'),i=Number(arg)
+ if(id==='start')return start()
+ if(id==='home')return home()
+ if(id==='close')return dismiss()
+ if(id==='quit')return run.finish('放弃')
+ if(['hero','gear','store','tasks','guide','settings','mode','map','pause','bag','leave'].includes(id))return show(id)
+ if(id==='search')return run.interact()
+ if(id==='reload')return run.reload()
+ if(id==='roll'){controls.move(stick,true);return run.dodge(input.x,input.z)}
+ if(id==='power')return run.activate()
+ if(id==='heal')return run.heal()
+ if(id==='assist')return
+ switch(id){
+ case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
+ case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break
+ case 'setmode':s.mode=i;show();break
+ case 'next':case 'prev':case 'member':
+   s.hero=id==='member'?i:(s.hero+(id==='next'?1:2))%heroes.length
+   sound('hero');view.select();show();break
+ case 'sell':if(s.stock[i]>0){s.stock[i]--;s.coins+=loot[i].price;sound('buy')}break
+ case 'sellall':s.coins+=worth(s);s.stock.fill(0);sound('buy');message('全部物资已出售');break
+ case 'gun':
+   if(!s.unlocked.includes(i)){if(!transact(guns[i].price))return;s.unlocked.push(i)}
+   s.weapon=i;view.select();message('已装备'+guns[i].name);break
+ case 'upgrade':if(s[arg]<4&&transact(cost(s[arg])))s[arg]++;else return;break
+ case 'claim':{
+   const c=contracts[i]
+   if(s[c[2]]>=c[3]&&!s.claimed.includes(i)){
+     s.coins+=c[4];s.claimed.push(i);sound('buy');message('已领取 '+money(c[4])+' 金币')
+   }break}
+ }
+ persist();if(!run)ui.innerHTML=lobby(s)
+ if(modal)show(modal)
+}
+function moveStick(e){
+ const r=$('pad').getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)*2/r.width,z=(e.clientY-r.y-r.height/2)*2/r.height
+ const len=Math.max(Math.hypot(x,z),1)
+ stick.x=x/len;stick.z=z/len
+ $('knob').style.transform='translate('+stick.x*72+'%,'+stick.z*72+'%)'
+}
+document.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('pointerdown',e=>{
+ audio.unlock()
+ if(e.pointerType==='touch')document.body.classList.add('touch')
+ if(modal||e.button!==0)return
+ if(e.target===world)world.setPointerCapture(e.pointerId)
+ if(e.target.closest('[data-do="assist"]')){trigger=e.pointerId;pressed.add('KeyF');return}
+ if(e.target.closest('#pad')){stick={id:e.pointerId};moveStick(e);return}
+ if(e.target!==world)return
+ if(!run){drag={id:e.pointerId,x:e.clientX,angle:view.angle};return}
+ if(ready){shooter=e.pointerId;mouse=[e.clientX,e.clientY];input.fire=true;pressed.add('fire')}
+})
+document.addEventListener('pointermove',e=>{
+ if(modal)return
+ if(drag?.id===e.pointerId)view.angle=drag.angle+(e.clientX-drag.x)*.013
+ if(stick?.id===e.pointerId)moveStick(e)
+ if(ready&&(e.pointerType==='mouse'||shooter===e.pointerId))mouse=[e.clientX,e.clientY]
+})
+function release(e){
+ if(drag?.id===e.pointerId)drag=null
+ if(stick?.id===e.pointerId){stick=null;$('knob').style.transform=''}
+ if(trigger===e.pointerId)trigger=null
+ if(shooter===e.pointerId){shooter=null;input.fire=false;if(e.pointerType!=='mouse')mouse=null}
+}
+document.addEventListener('pointerup',release)
+document.addEventListener('pointercancel',release)
+document.addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.do
+ if(a){if(a!=='assist')sound('click');doAction(a)}
+ else if(e.target.classList.contains('shade')&&modal!=='end')dismiss()
+})
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ const k=e.code
+ if((ready&&!modal&&['Space','Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))||modal==='bag'&&k==='Tab')e.preventDefault()
+ if(e.repeat)return
+ audio.unlock()
+ if(modal){
+   controls.down(k,modal)
+   if(modal!=='end'&&(k==='Escape'||modal==='bag'&&k==='Tab'||modal==='map'&&k==='KeyM'))dismiss()
+   return
+ }
+ if(!run){
+   if(k==='ArrowLeft')doAction('prev')
+   if(k==='ArrowRight')doAction('next')
+   return
+ }
+ if(!ready)return
+ controls.down(k)
+ const a={Escape:'pause',KeyM:'map',Tab:'bag',KeyE:'search',KeyR:'reload',KeyC:'power',KeyQ:'heal',Space:'roll'}[k]
+ if(a)doAction(a)
+})
+document.addEventListener('keyup',e=>controls.up(e.code))
+function suspend(){clearInput();if(ready&&!modal)show('pause')}
+window.addEventListener('blur',suspend)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
+window.addEventListener('resize',()=>{view.resize();view.render(0)})
+function tick(time){
+ requestAnimationFrame(tick)
+ const dt=clamp((time-last)/1000,0,.1);last=time
+ meter.hidden=!s.fps||!!modal
+ if(document.hidden||modal&&run){sampling=time;frames=0;return}
+ if(s.fps){
+   frames++
+   if(time-sampling>=900){
+     meter.textContent=Math.round(frames*1000/(time-sampling))+' FPS'
+     sampling=time;frames=0
+   }
+ }
+ if(ready){
+   controls.move(stick)
+   input.assist=trigger!==null||held('KeyF')
+   const firing=input.fire
+   if(pressed.has('fire'))input.fire=true
+   input.aim=mouse?view.aim(...mouse):undefined
+   run.step(dt,input)
+   input.fire=firing
+   if(dt)pressed.clear()
+   hudUpdate()
+ }
+ view.render(dt)
+}
+try{
+ view=new View(world,overlay,s)
+ home();requestAnimationFrame(tick)
+}catch(e){
+ console.error(e)
+ ui.innerHTML='<div class="loading">无法启动 3D 场景，请使用支持 WebGL 2 的浏览器并开启硬件加速。</div>'
+}
