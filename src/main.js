@@ -4,6 +4,8 @@ import {dialog,lobby,btn,icon,worth} from './panels.js'
 import {View} from './render.js'
 import {Sound} from './sound.js'
 import {radar} from './radar.js'
+import {touchIcon as T} from './touch-icons.js'
+import {createTouchInput} from './touch-input.js'
 import {createControls} from './input.js'
 import {createNotifications} from './notifications.js'
 
@@ -17,17 +19,26 @@ const key='tail-ops:profile:v1',s=fresh(),audio=new Sound()
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const sound=id=>{if(s.sound)audio.play(id,s.weapon)}
-if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch')
+if(matchMedia('(pointer:coarse)').matches||new URLSearchParams(location.search).get('touch')==='1')document.body.classList.add('touch')
 let view,run,modal='',drag,mouse,last=0,radarTime=-1,ready=false
 const controls=createControls(),{pressed,input,held}=controls
-let stick=null,trigger=null,shooter=null
+let stick=null,trigger=false,shooter=null
+const touch=createTouchInput({
+ action:key=>{sound('click');doAction(key)},
+ move:v=>{
+   stick=v
+   const knob=$('knob')
+   if(knob)knob.style.transform=v?'translate('+v.x*72+'%,'+v.z*72+'%)':''
+ },
+ fire:on=>{trigger=on;if(on)pressed.add('KeyF')}
+})
 const {message,pickup,clear:clearMessages}=createNotifications(text=>{
  $('toast').textContent=text
  $('toast').className=text?'shown':''
 })
 function clearInput(from,to){
- controls.reset(from,to);mouse=drag=trigger=stick=shooter=null
- if($('knob'))$('knob').style.transform=''
+ touch.reset();controls.reset(from,to)
+ mouse=drag=shooter=null
 }
 function show(id=''){
  clearInput(modal,id)
@@ -74,19 +85,32 @@ function hud(){
  <div class="counts"><span>${I('Skull')}<b id="kills"></b></span><span>${I('BriefcaseMedical')}<b id="meds"></b></span><span>${coin}<b id="value"></b></span></div></div>
  <div class="timer glass">${I('Clock3')}<b id="clock"></b><small id="zone"></small></div>
  <div class="minitools">${icon('pause','Pause','暂停')}${btn('map','<canvas id="mini"></canvas><span>'+I('Maximize')+'</span>','radar','战术地图')}</div>
- <div class="gearhud">${btn('bag',I('Backpack')+'<b id="capacity"></b>','glass','背包')}
- ${btn('reload','<div><small>'+run.gun.name+' · '+run.gun.type+'</small><b id="ammo"></b></div>'+I('RefreshCw'),'glass ammo','换弹')}</div>
+ <div class="gearhud">${btn('bag',T('bag')+I('Backpack')+'<b id="capacity"></b>','glass','背包')}
+ ${btn('reload',T(['smg','shotgun','rifle'][s.weapon])+'<div><small>'+run.gun.name+' · '+run.gun.type+'</small><b id="ammo"></b></div>'+I('RefreshCw'),'glass ammo','点击弹药换弹')}</div>
  <div class="hints glass"><kbd>WASD</kbd>移动 <kbd>鼠标</kbd>射击 <kbd>F</kbd>自动射击 <kbd>E</kbd>搜索 <kbd>R</kbd>换弹 <kbd>Q</kbd>治疗 <kbd>C</kbd>技能 <kbd>空格</kbd>翻滚 <kbd>M</kbd>地图</div>
  <div id="actions"><div id="bar" class="glass"><b id="progress"></b><div><i id="fill"></i></div></div>
- ${btn('search','<kbd>E</kbd>'+I('PackageOpen')+'<b id="searchlabel">搜索</b>','gold','搜索')}</div>
- <div class="pad" id="pad"><i id="knob"></i></div>
- <div class="fight">${btn('power',I(run.ability.icon)+'<kbd>C</kbd><b id="powercd"></b><small>'+run.ability.name+'</small>','round skill',run.ability.name)}${btn('heal',I('BriefcaseMedical')+'<kbd>Q</kbd>','round','急救')}${btn('roll',I('Zap')+'<kbd>空格</kbd><b id="cd"></b>','round','翻滚')}${btn('assist',I('Crosshair')+'<kbd>F</kbd>','round fire','按住自动射击')}</div>`
+ ${btn('search',T('search')+'<kbd>E</kbd>'+I('PackageOpen')+'<b id="searchlabel">搜索</b>','gold','搜索')}</div>
+ <div class="pad" id="pad" aria-label="移动摇杆"><i></i><i></i><i></i><i></i><i id="knob"></i></div>
+ <div class="fight">
+ ${btn('power',T(run.hero.kind)+I(run.ability.icon)+'<kbd>C</kbd><b id="powercd"></b><small>'+run.ability.name+'</small>','round skill',run.ability.name)}
+ ${btn('heal',T('heal')+I('BriefcaseMedical')+'<kbd>Q</kbd><b id="medcount"></b>','round heal','急救')}
+ ${btn('roll',T('roll')+I('Zap')+'<kbd>空格</kbd><b id="cd"></b><small>翻滚</small>','round roll','翻滚')}
+ ${btn('reload',T('reload')+'<small>换弹</small>','round reload-key','换弹')}
+ ${btn('assist',T('fire')+I('Crosshair')+'<kbd>F</kbd>','round fire','按住自动射击')}</div>`
+ measureTouchHud()
+}
+// Cache the clear space between the minimap and the right thumb arc on layout changes.
+function measureTouchHud(){
+ if(!ready||!document.body.classList.contains('touch'))return
+ const reload=ui.querySelector('.reload-key').getBoundingClientRect()
+ const map=ui.querySelector('.radar').getBoundingClientRect()
+ view.exitGap={left:Math.min(reload.left,map.left),top:map.bottom,bottom:reload.top}
 }
 const set=(id,text)=>{const el=$(id);if(el.textContent!==String(text))el.textContent=text}
 function hudUpdate(){
  const r=run,p=r.p
  set('clock',clock(Math.max(0,r.left)));$('clock').classList.toggle('rush',r.left<31);set('zone',r.zone)
- set('kills',r.kills);set('meds',p.meds);set('value',money(r.value));set('armor',p.shield)
+ set('kills',r.kills);set('meds',p.meds);set('medcount',p.meds);set('value',money(r.value));set('armor',p.shield)
  $('hp').style.width=(100*p.health/r.hero.hp)+'%';set('hptext',p.health+' / '+r.hero.hp)
  $('hurt').style.opacity=p.hit*1.75
  set('capacity',r.bag.length+' / '+r.capacity);set('ammo',p.ammo+' / '+p.reserve);set('cd',p.cd?p.cd.toFixed(1):'')
@@ -138,20 +162,15 @@ function doAction(action){
  persist();if(!run)ui.innerHTML=lobby(s)
  if(modal)show(modal)
 }
-function moveStick(e){
- const r=$('pad').getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)*2/r.width,z=(e.clientY-r.y-r.height/2)*2/r.height
- const len=Math.max(Math.hypot(x,z),1)
- stick.x=x/len;stick.z=z/len
- $('knob').style.transform='translate('+stick.x*72+'%,'+stick.z*72+'%)'
-}
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('pointerdown',e=>{
  audio.unlock()
- if(e.pointerType==='touch')document.body.classList.add('touch')
+ if(e.pointerType==='touch'&&!document.body.classList.contains('touch')){
+   document.body.classList.add('touch');measureTouchHud()
+ }
  if(modal||e.button!==0)return
+ if(ready&&touch.down(e))return
  if(e.target===world)world.setPointerCapture(e.pointerId)
- if(e.target.closest('[data-do="assist"]')){trigger=e.pointerId;pressed.add('KeyF');return}
- if(e.target.closest('#pad')){stick={id:e.pointerId};moveStick(e);return}
  if(e.target!==world)return
  if(!run){drag={id:e.pointerId,x:e.clientX,angle:view.angle};return}
  if(ready){shooter=e.pointerId;mouse=[e.clientX,e.clientY];input.fire=true;pressed.add('fire')}
@@ -159,18 +178,19 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
  if(modal)return
  if(drag?.id===e.pointerId)view.angle=drag.angle+(e.clientX-drag.x)*.013
- if(stick?.id===e.pointerId)moveStick(e)
+ if(touch.update(e))return
  if(ready&&(e.pointerType==='mouse'||shooter===e.pointerId))mouse=[e.clientX,e.clientY]
 })
 function release(e){
  if(drag?.id===e.pointerId)drag=null
- if(stick?.id===e.pointerId){stick=null;$('knob').style.transform=''}
- if(trigger===e.pointerId)trigger=null
+ touch.release(e)
  if(shooter===e.pointerId){shooter=null;input.fire=false;if(e.pointerType!=='mouse')mouse=null}
 }
 document.addEventListener('pointerup',release)
 document.addEventListener('pointercancel',release)
+document.addEventListener('lostpointercapture',release)
 document.addEventListener('click',e=>{
+ if(touch.suppressClick(e))return
  const a=e.target.closest('button')?.dataset.do
  if(a){if(a!=='assist')sound('click');doAction(a)}
  else if(e.target.classList.contains('shade')&&modal!=='end')dismiss()
@@ -200,7 +220,7 @@ document.addEventListener('keyup',e=>controls.up(e.code))
 function suspend(){clearInput();if(ready&&!modal)show('pause')}
 window.addEventListener('blur',suspend)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
-window.addEventListener('resize',()=>{view.resize();view.render(0)})
+window.addEventListener('resize',()=>{view.resize();measureTouchHud();view.render(0)})
 function tick(time){
  requestAnimationFrame(tick)
  const dt=clamp((time-last)/1000,0,.1);last=time
@@ -215,7 +235,7 @@ function tick(time){
  }
  if(ready){
    controls.move(stick)
-   input.assist=trigger!==null||held('KeyF')
+   input.assist=trigger||held('KeyF')
    const firing=input.fire
    if(pressed.has('fire'))input.fire=true
    input.aim=mouse?view.aim(...mouse):undefined

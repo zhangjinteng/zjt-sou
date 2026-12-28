@@ -178,14 +178,6 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
 .fight .fire{width:6.3rem;height:6.3rem;font-size:2.9rem;background:#ffd54c;box-shadow:inset 0 .25rem #fff5b9,inset 0 -.4rem #eb870c,var(--low)}
 .fight kbd{position:absolute;font-size:.94rem;bottom:-.7rem;border:.12rem solid #122637}
 #cd:not(:empty){position:absolute;inset:0;background:#0009;color:white;border-radius:100%;display:grid;place-items:center;font-size:1.2rem}
-.pad{display:none;bottom:2.35rem;left:3rem;width:clamp(100px,13rem,180px);aspect-ratio:1;border:.32rem solid #fff8;border-radius:50%;background:#142c4366;place-items:center}
-#knob{border:.28rem solid white;width:43%;aspect-ratio:1;background:#ffca3fdd;border-radius:50%;box-shadow:0 .22rem .48rem #091d2e66}
-.touch .pad{display:grid}
-.touch .hints,.touch .fight kbd,.touch #actions kbd{display:none}
-.touch .fight{bottom:3rem;gap:1.3rem;right:3rem}
-.touch .gearhud{left:auto;right:2rem;bottom:12rem}
-.touch .fight .round{width:max(48px,5rem);height:max(48px,5rem)}
-.touch .fight .fire{width:max(67px,7.6rem);height:max(67px,7.6rem)}
 @media(max-aspect-ratio:12/10){
  :root{--pad:2rem}
  .brand{scale:.92;transform-origin:left top}
@@ -215,9 +207,6 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
  .hints{display:none}
  #toast{top:20%}
  .playing #toast{top:max(20%,15rem);max-width:92%}
- .touch .fight{gap:1rem;right:1.55rem}
- .touch .gearhud{bottom:13.5rem}
- .pad{left:2rem}
 }
 @media(max-width:400px){
  .brand{scale:.75;left:.88rem}
@@ -227,8 +216,6 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
  .loadout i{display:none}
  .launch{font-size:1.88rem}
  .launch svg{width:1.94rem}
- .touch .fight{gap:.7rem}
- .pad{left:1rem}
  .menu{scale:.88;transform-origin:left center}
 }
 @media(max-height:555px) and (orientation:landscape){
@@ -239,7 +226,6 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
  .sheet small,.sheet .option strong,.sheet .row button,.sheet p,.sheet .item,.sheet .bindings>div,.sheet .gold,.sheet .plain{font-size:1.42rem}
  .tools .round{width:5rem;height:5rem}
  .row{padding:.72rem 1.4rem}
- .touch .gearhud{bottom:14rem}
  #actions{bottom:15%}
  .vital{width:19rem}
  .playing #toast{font-size:clamp(11px,1.45rem,13px);padding:.45rem 1rem;max-width:clamp(50%,100% - 43rem,90%)}
@@ -253,7 +239,6 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
 .skill.active{box-shadow:0 0 1.3rem #64ffee,inset 0 .26rem white}
 #powercd:not(:empty){position:absolute;inset:0;background:#10283fc7;color:white;border-radius:100%;display:grid;place-items:center;font-size:1.46rem}
 .active #powercd:not(:empty){background:#0c816483}
-@media(max-width:650px){.touch .skill{position:absolute;right:0;bottom:calc(100% + 1rem)}.touch .gearhud{bottom:21.4rem}.touch .skill small{top:50%;right:111%;translate:0 -50%}}
 @media(max-width:380px){.tools .round{width:3.2rem;height:3.2rem}.tools .wealth{margin-right:0}.brand{scale:.67}}
 @media(max-width:600px) and (orientation:portrait){
   .sheet.small{width:92vw}

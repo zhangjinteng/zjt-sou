@@ -366,7 +366,9 @@ export class View{
      const e=r.targetExit,q=this.point(e,1.1),center=this.point(p)
      const a=Math.atan2(q.y-center.y,q.x-center.x)
      const t=clamp(Math.min((w*.5-60)/Math.abs(q.x-center.x),(h*.5-96)/Math.abs(q.y-center.y)),0,1)
-     const x=center.x+(q.x-center.x)*t,y=center.y+(q.y-center.y)*t
+     const x=center.x+(q.x-center.x)*t,gap=this.exitGap
+     let y=center.y+(q.y-center.y)*t
+     if(gap&&x+40>gap.left)y=clamp(y,gap.top+16,gap.bottom-36)
      c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#3effb7';c.lineWidth=2.8
      c.beginPath();c.moveTo(14,0);c.lineTo(-9,10);c.lineTo(-5,0);c.lineTo(-9,-10);c.closePath();c.fill();c.stroke();c.restore()
      label(x,y+22,'撤离 '+Math.ceil(dist(p,e))+'m','#93ffda',13)

@@ -1,0 +1,117 @@
+.pad,.touch-icon,.fight .reload-key,.roll small,#medcount{display:none}
+.touch .hints,.touch #ui kbd,.touch .gearhud small,
+.touch :is(.fight,.gearhud,#actions) svg:not(.touch-icon){display:none}
+
+/* A unit is the diameter of a secondary key. Keep both thumb arcs inside the safe area. */
+.touch .playing{
+ --left:env(safe-area-inset-left,0px);
+ --right:env(safe-area-inset-right,0px);
+ --bottom:env(safe-area-inset-bottom,0px);
+ --top:env(safe-area-inset-top,0px);
+ --u:clamp(45px,min((100vw - var(--left) - var(--right)) * .068,14.8vh),88px);
+ --lift:0px;
+ --gear-center:min(50%,calc(100% - 7.64em - max(0px,var(--right) - .32em)));
+ --trim:0 0 0 .024em #0c2239,0 .054em 0 #0a192ee8,0 .1em .15em #03193188;
+ --glass:linear-gradient(160deg,#132f46f5,#07182bee 62%,#193147f7);
+}
+.touch .playing #ui button{touch-action:none;translate:none}
+.touch .touch-icon{display:block;filter:drop-shadow(0 1px 1px #04122485)}
+.touch .vital,.touch .timer,.touch .gearhud button{
+ background:var(--glass);border:1px solid #b1e8ff;box-shadow:0 0 0 1px #092138,0 2px 5px #09192896,inset 0 2px 3px #73d4ff26;
+ text-shadow:0 1px 2px #03152b;
+}
+.touch .vital,.touch .minitools,.touch .timer{top:max(var(--top),calc(.18 * var(--u)))}
+.touch .vital{left:max(var(--left),calc(.19 * var(--u)));font-size:clamp(10px,calc(var(--u)*.174),16px);width:13.6em;padding:.49em .8em;border-radius:.74em;border-color:#55dafa}
+.touch .counts{font-size:.94em}
+.touch .health{height:1.07em;border-radius:1em;margin:.4em 0;border-width:1px}
+.touch .health b{font-size:.91em;line-height:1em}
+.touch .health i{background:linear-gradient(#19f39c,#00c26d 62%,#02a05e)}
+.touch .timer{left:50%;transform:translateX(-50%);padding:.34em .73em;font-size:clamp(10px,calc(var(--u)*.177),16px);border-radius:.73em;border-color:#64cdea}
+.touch .timer b{font-size:1.18em}
+.touch .timer small{font-size:.95em;color:#ffdf47}
+.touch .minitools{right:max(var(--right),calc(.18 * var(--u)));gap:calc(.1 * var(--u))}
+.touch .minitools .round{width:clamp(34px,calc(var(--u)*.5),48px);height:auto;aspect-ratio:1;font-size:clamp(13px,calc(var(--u)*.21),19px)}
+.touch .radar{width:clamp(68px,calc(var(--u)*1.42),140px);height:auto;aspect-ratio:1;border-radius:14%;outline:1px solid #a4eeff;outline-offset:-4px}
+.touch .radar span{font-size:clamp(9px,calc(var(--u)*.16),15px)}
+.touch .pad,.touch .fight,.touch .gearhud,.touch #actions{font-size:var(--u)}
+.touch .pad{
+ display:grid;place-items:center;left:max(.39em,var(--left));bottom:calc(max(.48em,var(--bottom)) + var(--lift));
+ width:2.52em;aspect-ratio:1;border:.032em solid #f2fcff;border-radius:50%;
+ background:radial-gradient(circle,#07284394 40%,#abcce556 40.6%,#16384e8c 42%,#0b345da1);
+ box-shadow:0 0 0 1px #051f3b8c,inset 0 0 0 .033em #a6deff40,0 .07em .14em #101c3570;
+}
+.pad i{position:absolute;pointer-events:none}
+.pad i:not(#knob){width:7.5%;aspect-ratio:1;border:solid white;border-width:.044em .044em 0 0;border-radius:12%;rotate:-45deg;filter:drop-shadow(0 1px 1px #001937)}
+.pad i:first-child{top:7%}
+.pad i:nth-child(2){right:7%;rotate:45deg}
+.pad i:nth-child(3){bottom:7%;rotate:135deg}
+.pad i:nth-child(4){left:7%;rotate:225deg}
+#knob,.touch .fight .fire:before{
+ border:.025em solid #fffbd0;border-radius:50%;background:linear-gradient(155deg,#fff995,#ffdb02 22%,#ffb600 80%,#ffda23);
+ box-shadow:inset 0 .026em .025em #fffac0,inset 0 -.045em #ef8a00,inset 0 0 0 .05em #ffea6f,0 .04em .09em #001322bb;
+}
+#knob{width:34%;aspect-ratio:1;box-shadow:0 0 0 .018em #142b42,0 .05em #d78700,0 .08em .12em #00162699,inset 0 .03em .05em #fff9b4}
+.touch .fight{display:block;right:max(0px,calc(var(--right) - .32em));bottom:calc(max(0px,var(--bottom) - .39em) + var(--lift))}
+.touch .fight .round{
+ display:flex;position:absolute;color:white;font-size:inherit;border:.035em solid transparent;width:1em;height:1em;
+ background:radial-gradient(circle at 32% 12%,var(--shine),transparent 60%) padding-box,
+ linear-gradient(var(--face),var(--shade)) padding-box,linear-gradient(145deg,white,#aadfff 35%,#6276a2 68%,#dcffff) border-box;
+ box-shadow:var(--trim),inset 0 0 0 .026em #081b39,inset 0 0 0 .044em #dcfaff9c,inset 0 -.08em .12em #001c3a63;
+}
+.touch .fight .touch-icon{width:57%;height:auto;position:relative;bottom:5%}
+.touch .fight .round small{
+ display:block;position:absolute;top:auto;bottom:-.24em;z-index:1;font-size:max(11px,.21em);color:white;
+ -webkit-text-stroke:.29em #081932;paint-order:stroke fill;text-shadow:0 .11em .1em #071831;
+}
+.touch .fight .fire{right:.4em;bottom:.45em;width:2em;height:2em;color:#0e2136;border-color:#ffe29c;
+ background:linear-gradient(#273d5b,#051226 47%,#0f233b);box-shadow:var(--trim),inset 0 .02em .018em white,inset 0 -.035em #980}
+.touch .fight .fire:before{content:"";position:absolute;inset:.1em}
+.touch .fight .fire .touch-icon{bottom:0;width:65%;filter:drop-shadow(0 1px 0 #ffff99)}
+.touch .fight .roll{right:2.7em;bottom:1.13em;width:1.07em;height:1.07em;--face:#0571cb;--shine:#06cfff;--shade:#032662}
+.touch .fight .roll .touch-icon{width:69%}
+.touch .fight .skill{right:2.01em;bottom:2.22em;--face:#05ab80;--shine:#1fffb1;--shade:#004544}
+.touch .fight .reload-key{right:.88em;bottom:2.74em;--face:#283b65;--shine:#586e98;--shade:#0a162d}
+.touch .fight .reload-key .touch-icon{width:63%}
+.touch .fight .heal{right:4.42em;bottom:.72em;--face:#08bb57;--shine:#62ff93;--shade:#006e34}
+.touch .fight .heal .touch-icon{bottom:0}
+.touch #medcount{display:grid;place-items:center;position:absolute;right:-.25em;bottom:-.19em;font-size:max(12px,.24em);width:1.53em;height:1.53em;border-radius:50%;border:1px solid #caffff;background:var(--glass);box-shadow:0 1px 3px #08162e}
+.touch .fight .held,.touch .fight .round:active{scale:.94;filter:brightness(1.17)}
+.touch .fight .active{filter:drop-shadow(0 0 .1em #45ffb5)}
+.touch #cd:not(:empty),.touch #powercd:not(:empty){font-size:max(15px,.34em);text-shadow:0 1px 2px #061b30;z-index:1}
+.touch .gearhud{left:var(--gear-center);transform:translateX(-50%);bottom:max(.4em,var(--bottom));gap:.09em}
+.touch .gearhud button{font-size:inherit;min-height:max(36px,.54em);border-radius:.17em;padding:.04em .15em;gap:.12em}
+.touch .gearhud b{display:block;font-size:max(13px,.25em);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.touch .gearhud .ammo{order:-1;min-width:2.48em}
+.touch .gearhud .touch-icon{width:.33em;height:auto;margin:0}
+.touch .ammo .touch-icon{width:.78em;border-right:1px solid #79a2c359;padding-right:.1em}
+.touch #actions{display:block;inset:0;transform:none}
+.touch #actions .gold{
+ position:absolute;right:calc(4.86em + max(0px,var(--right) - .32em));transform:translateX(50%);
+ bottom:calc(1.96em + var(--lift) + max(0px,var(--bottom) - .39em));font-size:inherit;color:#0a2037;
+ gap:.09em;min-height:max(36px,.5em);padding:.04em .14em;border-radius:.18em;border:max(1px,.023em) solid #0d1d37;
+ background:linear-gradient(#fff392,#ffde19 44%,#ffc512 62%,#ffb906);
+ box-shadow:0 .035em #17213b,0 .08em .14em #0c1d368f,inset 0 0 0 .023em #fff4c1;
+}
+.touch #actions .gold b{font-size:max(11px,.19em)}
+.touch #actions .touch-icon{width:.32em;filter:none}
+.touch #bar{position:absolute;left:var(--gear-center);transform:translateX(-50%);bottom:calc(max(.4em,var(--bottom)) + max(36px,.54em) + .1em);width:2.4em}
+.touch #progress{display:block;font-size:max(12px,.21em)}
+@media(max-width:556px){
+ .touch .playing{--gear-center:50%;--lift:calc(.87 * var(--u))}
+ .touch #bar{bottom:40%}
+}
+@media(max-width:520px),(orientation:portrait){
+ .touch .playing{--gear-center:50%;--u:clamp(44px,11.8vw,70px);--lift:calc(1.05 * var(--u) + var(--bottom))}
+ .touch .pad{left:max(.22em,var(--left));width:2.24em}
+ .touch .fight .fire{width:1.75em;height:1.75em;right:.22em}
+ .touch .fight .roll{right:2.16em;bottom:1.03em}
+ .touch .fight .skill{right:1.55em;bottom:2.21em}
+ .touch .fight .reload-key{right:.32em;bottom:2.67em}
+ .touch .fight .heal{right:3.5em}
+ .touch #actions .gold{right:4em;bottom:calc(2.18em + var(--lift))}
+ .touch .timer{left:max(var(--left),calc(.19 * var(--u)));transform:none;top:calc(max(var(--top),.18 * var(--u)) + max(60px,1.02 * var(--u)))}
+ .touch #bar{bottom:calc(4.1em + var(--lift))}
+}
+@media (max-width:345px){
+ .touch #actions .gold{bottom:calc(2.84em + var(--lift))}
+}
