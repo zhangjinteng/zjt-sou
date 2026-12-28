@@ -4,6 +4,8 @@ import {Scene} from 'three'
 import {Raid, dist, fresh, modes} from '../src/game.js'
 import {makeIsland} from '../src/island.js'
 import {maps, mapFor} from '../src/maps.js'
+import {mapArt} from '../src/art.js'
+import {updateDrop} from '../src/drop.js'
 
 const cell=({x,z})=>Math.floor(x+32)+64*Math.floor(z+32)
 
@@ -31,7 +33,17 @@ test('legacy profiles and unknown map IDs fall back to the port',()=>{
  delete profile.mapId
  assert.equal(new Raid(profile,[],1).map.id,'port')
  assert.equal(mapFor('unknown').id,'port')
- assert.deepEqual(new Set(maps.map(m=>m.id)),new Set(['port','mine','snow']))
+})
+
+test('all 13 maps have distinct previews in each lighting mode',()=>{
+ const ids=['port','mine','snow','shrine','farm','ruins','neon','orbit','wind','candy','lava','coral','airfield']
+ assert.equal(maps.length,ids.length)
+ assert.deepEqual(new Set(maps.map(m=>m.id)),new Set(ids))
+ for(const mode of modes.keys()){
+   const cards=maps.map(m=>mapArt(mode,m.id).replaceAll('sky-preview-'+m.id,'sky'))
+   assert.ok(cards.every(svg=>!svg.includes('undefined')))
+   assert.equal(new Set(cards).size,maps.length)
+ }
 })
 
 for(const map of maps){
@@ -51,6 +63,8 @@ for(const map of maps){
      assert.deepEqual([first.x,first.z],map.first)
      assert.ok(!first.rare && dist(first,run.p)<5 && run.visible(run.p,first))
      assert.equal(run.boxes.length,map.caches.length+1)
+     assert.equal(run.boxes.filter(box=>box.rare).length,6)
+     assert.equal(run.exits.length,2)
      assert.equal(run.enemies.length,spec.count+1)
      for(const point of [...run.boxes,...run.exits,...run.enemies]){
        assert.ok(run.clear(point.x,point.z,.62)&&run.field[cell(point)]>=0)
@@ -65,6 +79,19 @@ for(const map of maps){
      assert.deepEqual([boss.x,boss.z],map.boss)
      Object.assign(run.p,{x:boss.x,z:boss.z})
      assert.equal(run.zone,map.bossZone)
+   }
+ })
+
+ test(map.name+' keeps the airdrop reachable and clear of static caches',()=>{
+   for(const seed of [5,39,2027]){
+     const run=new Raid(profile,blocks,seed)
+     run.searched=2
+     updateDrop(run,.01)
+     const drop=run.drop
+     assert.ok(drop&&run.clear(drop.x,drop.z,1.35)&&run.field[cell(drop)]>=0)
+     assert.ok(run.boxes.every(box=>dist(box,drop)>3.8))
+     updateDrop(run,8)
+     assert.ok(run.boxes.includes(drop))
    }
  })
 

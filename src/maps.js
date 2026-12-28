@@ -1,5 +1,10 @@
 import {mine} from './mine.js'
 import {snow} from './snow.js'
+import {region} from './region.js'
+import {green} from './green.js'
+import {tech} from './tech.js'
+import {fun} from './fun.js'
+import {airfield} from './airfield.js'
 
 // XZ coordinates in metres. Zone offsets and exit labels keep the tactical
 // chart readable without changing the actual locations in the simulation.
@@ -22,5 +27,6 @@ const port={
  ]
 }
 
-export const maps=[port,mine,snow]
+const regions=[...green,...tech,...fun,airfield].map(region)
+export const maps=[port,mine,snow,...regions]
 export const mapFor=id=>maps.find(map=>map.id===id)??port

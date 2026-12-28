@@ -161,6 +161,14 @@ function doAction(action){
  if(id==='power')return run.activate()
  if(id==='heal')return run.heal()
  if(id==='assist')return
+ if(id==='shuffle'){
+   const choices=panel.querySelectorAll('[name="mapId"]:not(:checked)')
+   const pick=choices[Math.floor(Math.random()*choices.length)]
+   pick.checked=true
+   updatePlan(panel,pick)
+   pick.parentElement.scrollIntoView({block:'nearest'})
+   return
+ }
  switch(id){
  case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
  case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break

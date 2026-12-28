@@ -53,6 +53,9 @@ const guide=`<div class="steps">
  <div class="bindings">${[['WASD','移动'],['鼠标左键','瞄准射击'],['空格','翻滚避伤'],['R','换弹'],['Q','急救'],['M','战术地图'],['Tab','背包'],['Esc','暂停'],['C','主动技能'],['E','搜箱拾取'],['F','自动射击'],['方向键','移动']].map(([key,txt])=>'<div><kbd>'+key+'</kbd>'+txt+'</div>').join('')}</div>
  <p>搜完两箱或开局 42 秒后，红色空投箱会送来星海晶钻。战术地图上的红色骷髅标记了队长，击败后可搜到金冠。触屏用左侧摇杆移动，按住准星自动射击。</p>`
 
+function briefing(map){
+ return `<b>${I('Compass')}${map.hint}</b><small>${I('LogOut')}撤离点 ${map.exits.map(exit=>exit.name).join(' / ')}</small>`
+}
 function battlePlan(s){
  const selected=mapFor(s.mapId)
  const choice=(name,value,checked,label,body)=>`<label>
@@ -60,13 +63,15 @@ function battlePlan(s){
    <span class="plan-card">${body}<i>${I('Check')}</i></span></label>`
  return `<div class="trio terrains" role="radiogroup" aria-label="地图">
    ${maps.map(map=>choice('mapId',map.id,map===selected,map.name,
-     mapArt(s.mode,map.id,'picker')+'<b>'+map.name+'</b><small>'+map.hint+'</small>')).join('')}
+     mapArt(s.mode,map.id,'picker')+'<b>'+map.name+'</b>')).join('')}
+   <div class="briefing" aria-live="polite">${briefing(selected)}</div>
    </div>
+   <div class="threat">
    <h3>行动难度</h3>
    <div class="trio difficulties" role="radiogroup" aria-label="行动难度">
    ${modes.map((m,i)=>choice('mode',i,i===s.mode,m.sky+' · '+m.level,
      '<b>'+weather(i)+m.sky+'<em class="level d'+i+'">'+m.level+'</em></b><small>'+clock(m.dur)+' · '+m.count+' 名守卫</small><strong>赏金 ×'+m.mult+'</strong>')).join('')}
-   </div>`
+   </div></div>`
 }
 
 export function updatePlan(panel,input){
@@ -75,15 +80,18 @@ export function updatePlan(panel,input){
      radio.parentElement.querySelector('.mapart').outerHTML=mapArt(Number(input.value),radio.value,'picker')
    }
  }else if(input.name==='mapId'){
-   panel.querySelector('#boss-zone').textContent=mapFor(input.value).bossZone
+   const map=mapFor(input.value)
+   panel.querySelector('#boss-zone').textContent=map.bossZone
+   panel.querySelector('.briefing').innerHTML=briefing(map)
  }
 }
 export function dialog(id,s,r){
- let title,part,footer='',moneyBar=false,narrow=false
+ let title,part,footer='',header='',moneyBar=false,narrow=false
  switch(id){
  case 'guide':title='行动指南';part=guide;footer=btn('close','知道了','gold');break
  case 'mode':
    title='选择战场'
+   header=btn('shuffle',I('RefreshCw')+'随机选图','shuffle')
    part=battlePlan(s)
    footer='<div class="captain">'+I('Skull')+'队长驻地 <b id="boss-zone">'+mapFor(s.mapId).bossZone+'</b></div>'+btn('confirmplan','确认选择'+I('Check'),'gold');break
  case 'settings':
@@ -119,5 +127,5 @@ export function dialog(id,s,r){
    else part+='<p>下次试试搜索金色补给箱，或挑战'+r.map.bossZone+'的队长。</p>'
    footer=btn('home',I('House')+'返回大厅','plain')+btn('start',I('RotateCcw')+'再次行动','gold');break
  }
- return `<div class="shade"><section role="dialog" aria-label="${title}" class="sheet ${narrow?'small':''}"><header><h2>${title}</h2>${moneyBar?price(s.coins):''}${id==='end'?'':icon('close','X','关闭')}</header><article>${part}</article>${footer?'<footer>'+footer+'</footer>':''}</section></div>`
+ return `<div class="shade"><section role="dialog" aria-label="${title}" class="sheet ${narrow?'small':id==='mode'?'atlas':''}"><header><h2>${title}</h2>${header}${moneyBar?price(s.coins):''}${id==='end'?'':icon('close','X','关闭')}</header><article>${part}</article>${footer?'<footer>'+footer+'</footer>':''}</section></div>`
 }

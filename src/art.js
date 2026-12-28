@@ -1,3 +1,4 @@
+import {postcard} from './postcards.js'
 import {createElement, ArrowRight, ArrowLeft, ChevronRight, ChevronLeft, ChevronsRight, Package, PackageOpen, Backpack, Medal, Map, MapPin, Target, Crosshair, ShieldPlus, Shield, Heart, Settings, Volume2, VolumeX, CircleHelp, X, Plus, Check, LockKeyhole, TriangleAlert, Trophy, Flag, Skull, RotateCcw, Pause, Play, Scan, Clock3, RefreshCw, Hand, Eye, Zap, Swords, Rocket, CircleDollarSign, MoonStar, Sun, Sunset, Trash2, LogOut, House, Wrench,Cookie,BatteryCharging,Telescope,Compass,Radio,Cpu,Shell,Gem,Crown,BriefcaseMedical, Expand, Maximize, Minimize, MousePointer2, CircleUserRound, MessageCircleQuestion, Waves, PawPrint, Star, ArrowUp, ListChecks, Settings2, Navigation, CircleCheck, Bolt, Coins, Send, MousePointerClick, Timer, ArrowDownToLine} from 'lucide'
 const icons={ArrowRight, ArrowLeft, ChevronRight, ChevronLeft, ChevronsRight, Package, PackageOpen, Backpack, Medal, Map, MapPin, Target, Crosshair, ShieldPlus, Shield, Heart, Settings, Volume2, VolumeX, CircleHelp, X, Plus, Check, LockKeyhole, TriangleAlert, Trophy, Flag, Skull, RotateCcw, Pause, Play, Scan, Clock3, RefreshCw, Hand, Eye, Zap, Swords, Rocket, CircleDollarSign, MoonStar, Sun, Sunset, Trash2, LogOut, House, Wrench,Cookie,BatteryCharging,Telescope,Compass,Radio,Cpu,Shell,Gem,Crown,BriefcaseMedical, Expand, Maximize, Minimize, MousePointer2, CircleUserRound, MessageCircleQuestion, Waves, PawPrint, Star, ArrowUp, ListChecks, Settings2, Navigation, CircleCheck, Bolt, Coins, Send, MousePointerClick, Timer, ArrowDownToLine}
 const cache={}
@@ -139,7 +140,7 @@ export function mapArt(i,id='port',slot='preview'){
   ['#e95567','#ffca67','#855e94','#7a4a6d','#ffe4bf'],
   ['#24376d','#786fb1','#304378','#393967','#9893ca']
  ][i]
- const terrain=id==='mine'?mineArt(i):id==='snow'?snowArt(i):portArt(water,isle)
+ const terrain=id==='mine'?mineArt(i):id==='snow'?snowArt(i):id==='port'?portArt(water,isle):postcard(id,i)
  return svg(340,116,`<defs><linearGradient id="${gradient}" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient></defs>
  <rect width="340" height="116" fill="url(#${gradient})"/>
  <circle cx="195" cy="${i===1?71:38}" r="23" fill="#fff6b4"/>

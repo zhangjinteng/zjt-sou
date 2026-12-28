@@ -48,17 +48,18 @@ function base(canvas,run,terrain,expanded,px){
   c.putImageData(pixels,0,0)
   rect(0,0,70,70,'#102d463e')
   const snow=run.map.id==='snow',mine=run.map.id==='mine'
+  const [cover,small,highlight]=run.map.radar??[]
   for(const s of [-1,1]){
     rect(33.5*s,0,3,70,'#102d4659');rect(0,33.5*s,64,3,'#102d4659')
   }
   for(const {x,z,w,d} of run.blocks){
     if(w<1.7 && d<1.7){
       dot(x,z+.28,1.06,'#315f46')
-      dot(x,z,.94,snow?'#286184':'#418550')
-      dot(x-.21,z-.23,.59,snow?'#eefaff':'#78b853')
+      dot(x,z,.94,small??(snow?'#286184':'#418550'))
+      dot(x-.21,z-.23,.59,highlight??(snow?'#eefaff':'#78b853'))
     }else{
       rect(x,z+.18,w,d,'#334f55')
-      const color=mine?'#a14b34':snow?'#4c6a89':w===5.5||d===5.5?'#ba7652':Math.max(w,d)>4.5?'#bc9465':'#526865'
+      const color=cover??(mine?'#a14b34':snow?'#4c6a89':w===5.5||d===5.5?'#ba7652':Math.max(w,d)>4.5?'#bc9465':'#526865')
       rect(x,z,w,d,color)
       if(d>.75)rect(x,z-d*.38,w,.18,'#ffffff57')
       if(w>3.5&&d>2)rect(x,z,w,.24,'#463c3778')
