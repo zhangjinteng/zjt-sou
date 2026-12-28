@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-// Port scenery uses the same XZ metres as the simulation. Everything with a
+// All scenery uses the same XZ metres as the simulation. Everything with a
 // solid footprint goes through prop(), including rotations of long cover.
 const PI=Math.PI, tau=2*PI;
 const cream=0xffedc8, white=0xfffbec, navy=0x344862, steel=0x657d92;
@@ -14,7 +14,7 @@ function randomSource(s){
 
 // Paint markings and ambient contact shadows directly into the island.
 // Even a distant orthographic view has no coplanar decals or depth shimmer.
-function paintGround(random){
+function paintGround(random,paint=paintPort){
   const scale=20, n=70*scale, image=new Uint8Array(n*n*4);
   const clamp=a=>Math.min(n,Math.max(0,Math.round((a+35)*scale)));
   function pixel(k,r,g,b,a){
@@ -48,6 +48,24 @@ function paintGround(random){
       }
     }
   }
+  paint({rect,disc,line,random});
+  // Speckled aggregate keeps large areas readable without more geometry.
+  for(let i=0;i<25000;i++){
+    const x=random()*70-35,z=random()*70-35;
+    rect(x,z,.05+random()*.25,.05+random()*.10,random()<.5?0x273d42:0xfffee2,.05+.13*random());
+  }
+  for(let i=0;i<image.length;i+=4){
+    const grain=random()*11-5.5;
+    for(let j=0;j<3;j++)image[i+j]=Math.min(255,Math.max(0,image[i+j]+grain));
+  }
+  const map=new T.DataTexture(image,n,n);
+  map.colorSpace=T.SRGBColorSpace;map.flipY=true;
+  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
+  return {map,shade};
+}
+
+function paintPort({rect,disc,line,random}){
   // Sand, grass verge and irregular meadow patches.
   rect(0,0,70,70,0xf5d18a);
   rect(0,0,65,65,0xa8c864);
@@ -128,20 +146,6 @@ function paintGround(random){
   disc(0,-19,3.5,0x6e8289);
   for(const s of [-1,1])rect(s*1.05,-19,.48,3.64,white,.92);
   rect(0,-19,2.1,.5,white,.92);
-  // Speckled aggregate keeps large areas readable without more geometry.
-  for(let i=0;i<25000;i++){
-    const x=random()*70-35,z=random()*70-35;
-    rect(x,z,.05+random()*.25,.05+random()*.10,random()<.5?0x273d42:0xfffee2,.05+.13*random());
-  }
-  for(let i=0;i<image.length;i+=4){
-    const grain=random()*11-5.5;
-    for(let j=0;j<3;j++)image[i+j]=Math.min(255,Math.max(0,image[i+j]+grain));
-  }
-  const map=new T.DataTexture(image,n,n);
-  map.colorSpace=T.SRGBColorSpace;map.flipY=true;
-  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
-  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
-  return {map,shade};
 }
 
 // Keep opaque geometry in short, independently culled batches. The little
@@ -209,7 +213,7 @@ function detailKit(scene,ground){
       geo.setIndex(batch.i);geo.computeBoundingSphere();
       const item=new T.Mesh(geo,material);
       item.castShadow=item.receiveShadow=true;
-      item.name='Port · '+(++n);scene.add(item);
+      item.name='Terrain · '+(++n);scene.add(item);
     }
     chunks.clear();
     for(const geo of templates.values())geo.dispose();
@@ -217,12 +221,15 @@ function detailKit(scene,ground){
   return {box,drum,puff,prop,blocks,finish};
 }
 
-function shore(scene,ground){
+function addGround(scene,ground){
   const land=new T.Mesh(new T.PlaneGeometry(70,70),new T.MeshLambertMaterial({map:ground.map}));
   land.rotation.x=-PI/2;
-  land.name='Shore · painted terrain';
+  land.name='Painted terrain';
   land.receiveShadow=true;
   scene.add(land);
+}
+
+function waves(scene){
   const time={value:0};
   const sea=new T.Mesh(new T.PlaneGeometry(200,200),new T.ShaderMaterial({
     uniforms:{time},
@@ -258,14 +265,23 @@ function shore(scene,ground){
   return t=>{time.value=t};
 }
 
-export function makeIsland(scene){
+export function makeIsland(scene,map){
   const random=randomSource(37715);
-  const ground=paintGround(random);
-  const {box,drum,puff,prop,blocks,finish}=detailKit(scene,ground);
-  const tide=shore(scene,ground);
+  const ground=paintGround(random,map?.paint);
+  addGround(scene,ground);
+  const kit=detailKit(scene,ground),moving=[];
+  const build=map?.build??buildPort;
+  build({...kit,scene,moving,random});
+  kit.finish();
+  return {blocks:kit.blocks,terrain:ground.map.image,update(t){
+    for(const animate of moving)animate(t);
+  }};
+}
+
+function buildPort({box,drum,puff,prop,blocks,scene,moving,random}){
+  moving.push(waves(scene));
   const both=[-1,1];
   const pick=items=>items[Math.floor(random()*items.length)];
-  const moving=[];
   const post=(x,z,h,c=wood)=>box(x,h/2,z,.16,h,.16,c);
   function fence(x,z,turn=0,n=4){
     const len=n*1.1;
@@ -690,9 +706,4 @@ export function makeIsland(scene){
       }
     }
   }
-  finish();
-  return {blocks,update(t){
-    tide(t);
-    for(const animate of moving)animate(t);
-  }};
 }

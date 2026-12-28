@@ -132,18 +132,24 @@ export function gunArt(id){
  return svg(218,85,`<g transform="rotate(-9,109,42)" stroke="#0c2031" stroke-width="3.5">${art[id]??art[0]}</g>`,'gunart')
 }
 
-export function mapArt(i){
+export function mapArt(i,id='port',slot='preview'){
+ const gradient='sky-'+slot+'-'+id+'-'+i
  const [sky,haze,water,isle,cloud]=[
   ['#39c4fa','#9ae9fd','#139ea9','#398a73','#fffae8'],
   ['#e95567','#ffca67','#855e94','#7a4a6d','#ffe4bf'],
   ['#24376d','#786fb1','#304378','#393967','#9893ca']
  ][i]
- return svg(340,116,`<defs><linearGradient id="sky${i}" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient></defs>
- <rect width="340" height="116" fill="url(#sky${i})"/>
+ const terrain=id==='mine'?mineArt(i):id==='snow'?snowArt(i):portArt(water,isle)
+ return svg(340,116,`<defs><linearGradient id="${gradient}" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient></defs>
+ <rect width="340" height="116" fill="url(#${gradient})"/>
  <circle cx="195" cy="${i===1?71:38}" r="23" fill="#fff6b4"/>
  ${i===2?'<circle cx="188" cy="31" r="21" fill="#444e8d"/>':''}
  <path fill="${cloud}" d="M0 27H58Q68 19 77 22q16-29 35 2l23 1 9 8H0Zm152 29 13-8 11 1q15-16 31 3l36 4Zm112-11q15-25 30-13 25-43 51-12v28Z"/>
- <path fill="${isle}" opacity=".58" d="m0 63 70-16 30 19 38-17 31 14 23 6 17-9 19 5 28-14 40 12 50-22v71H0Z"/>
+ ${terrain}`,'mapart')
+}
+
+function portArt(water,isle){
+ return `<path fill="${isle}" opacity=".58" d="m0 63 70-16 30 19 38-17 31 14 23 6 17-9 19 5 28-14 40 12 50-22v71H0Z"/>
  <path fill="${water}" d="M0 72h340v44H0Z"/><path stroke="#fff8cf" stroke-width="3" opacity=".65" d="M141 77h25m8 0h36m-26 7h61m-112 3h26m-13 7h47m-3 7h55m-94 8h33"/>
  <path fill="${isle}" d="M0 55 38 45l34 11 12 9 21 2 4 9 27 5H0ZM194 92l9-13 26-6 12-15 53-8 46 2v64H233Z"/>
  <path fill="#254c61" d="M202 84 222 80 240 65 289 60 299 67 323 49 340 52v64H190Z"/>
@@ -153,5 +159,86 @@ export function mapArt(i){
  <path fill="#ffdda8" d="M222 79V65h24v13Z"/><path d="m218 66 10-13h19l5 13Z" fill="#fb5b2f"/>
  <path d="m233 79v-9h5v8m24-1V66h6v11Z" fill="#32516e"/></g>
  <path fill="none" stroke="#22465e" stroke-width="2.8" d="m147 19 7 3 5-6m12 14 5 2 3-5M305 20l5 4 7-4"/>
- <path fill="#173749" d="M340 18q-15-2-23 18-8-8-29-6l20 9q-18-3-23 20 10-14 28-11-19 10-13 26l17-22q-2 30-28 64h18q16-32 14-63l11 14-6-21 14 3Z"/>`,'mapart')
+ <path fill="#173749" d="M340 18q-15-2-23 18-8-8-29-6l20 9q-18-3-23 20 10-14 28-11-19 10-13 26l17-22q-2 30-28 64h18q16-32 14-63l11 14-6-21 14 3Z"/>`
+}
+
+// Keep the landmark on the right, clear of the lobby's name and difficulty.
+function mineArt(i){
+ const [ridge,rock,lit,sand,shade]=[
+  ['#d67b54','#c25538','#ff9d4b','#ffce77','#873744'],
+  ['#c14c50','#9b3a47','#ff813d','#ffac55','#5b2944'],
+  ['#805280','#673c64','#c55e58','#a56d78','#38294d']
+ ][i]
+ return `<path fill="${ridge}" d="M0 68l67-24 38 17 8-29 28-2 4 20 11 4 7 14 27-6 37 6 65-27 52 15v60H0Z"/>
+ <path fill="${rock}" d="M0 26h24l6-10h37l7 6 3 29 17 5 6 17 35 13H0Zm340-9-33 4-5 10-2 20-14 2-8 18-19 14h81Z"/>
+ <path fill="${lit}" d="M0 24h28l4-10h37l6 8H40L35 36H0Zm56 1h16l5 28 16 2 3 8H67l-1-11h-7Zm51 42 12-33 14-2-4 25-7 3-4 9ZM340 15l-33 3-6 11 39-6Zm-31 17 8-1-4 23-17 4-6 12h-12l7-19 15-2Z"/>
+ <path fill="${shade}" d="M0 42h47l1 6L0 51Zm0 17 61-6 3 10 19 2v11H0Zm340-19-18 2v5l18-1Zm0 16-22 3-8 18h30Z"/>
+ <path fill="${sand}" d="M0 82q133-12 171-8t169-8v50H0Z"/>
+ <path fill="${lit}" d="m0 91 112-6-33 12 78 4-25 15H0Zm340-12-108 4 46 7-80 26h142Z"/>
+ <g stroke="#492940" stroke-width="4" fill="none">
+  <path d="m225 76 14-49h20l13 50M236 39l31 23h-37l32-23Zm12 0v31"/>
+  <path d="m225 76 14-49m22 12 11 38" stroke="#f7aa55" stroke-width="2"/>
+  <path d="M249 26V9" stroke-width="3"/><path fill="#ff4938" d="m250 7 17 4-17 5Z" stroke-width="2"/>
+  <path fill="#ffad32" d="M230 26h38v11h-38Z"/><path fill="#fa6543" d="m227 27 8-9h27l9 9Z" stroke-width="2.6"/>
+  <circle cx="249" cy="33" r="7" fill="#5a6374" stroke-width="2.5"/><circle cx="249" cy="33" r="2.6" fill="#fff0a1" stroke="none"/>
+  <path d="m247 26-79 40" stroke-width="2.5"/>
+  <path d="M328 75 36 115m295-32L127 120" stroke-width="5"/>
+  <path d="m85 108 31 8m10-14 28 11m12-15 25 8m12-14 24 8m12-13 17 6m12-10 16 5m11-9 14 5" stroke-width="6"/>
+  <path d="m328 73-292 40m295-32-204 37" stroke="#ffe4a3" stroke-width="2"/>
+ </g>
+ <g transform="translate(202 76) rotate(-8)" stroke="#38253d" stroke-width="3">
+  <circle cx="-12" cy="12" r="5" fill="#8598a8"/><circle cx="12" cy="12" r="5" fill="#8598a8"/>
+  <path d="M-14-4-23-17l8-4 6 3 2-9 9-6 8 8-2 8 9-5 6 6L15-4Z" fill="#a247f3"/>
+  <path d="m-20-17 12 9-7-11Zm15-8 6-6 1 18Zm15 11 7-6 3 2Z" fill="#ffbefd" stroke="none"/>
+  <path d="M-21-5h42l-5 14h-32Z" fill="#f6851e"/><rect x="-23" y="-9" width="46" height="6" rx="2" fill="#ffe277"/>
+  <path d="M-12 1v3m8-3v3m8-3v3m8-3v3" stroke="#ac492c"/>
+ </g>
+ <path fill="#fff9c6" d="m178 42 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm40-9 1 4 4 1-4 2-1 4-1-4-4-2 4-1Z"/>
+ <path fill="${shade}" d="M0 76 31 66l18 18 27 4 23 28H0Zm340 1-13 2-16 15-23 1-21 21h73Z"/>
+ <g stroke="#302a3c" fill="none">
+  <path d="M57 94V35m0 38q-21 0-21-15V48m21 9q17 0 17-11v-4m228 61V64m0 22q-13 0-13-10" stroke-width="14"/>
+  <path d="M56 94V35m1 37q-21 0-21-14V48m21 9q17 0 17-11v-4m227 61V64m1 22q-13 0-13-10" stroke="#338470" stroke-width="8"/>
+  <path d="M54 65V35m18 13v-5m227 36V65" stroke="#83de89" stroke-width="2.5"/>
+ </g>
+ <path fill="#39263e" d="m0 87 33-3 49 15 12 17H0Zm340 14-28-4-28 7-5 12h61Z"/>`
+}
+
+function snowArt(i){
+ const [peak,snow,ice,fir,wood]=[
+  ['#5c93c6','#fffef5','#a0dffa','#167477','#24516c'],
+  ['#7766ad','#ffead6','#bbadea','#485189','#483966'],
+  ['#3b4d92','#c0e9ff','#739fe4','#253e73','#212c54']
+ ][i]
+ const pine=(x,z,k)=>`<g transform="translate(${x} ${z}) scale(${k})">
+ <path fill="${wood}" d="M-3 0v-16h6V0Z"/>
+ <path fill="${fir}" stroke="${wood}" stroke-width="2" d="M0-63l-13 23 5-1-10 19 6-2-11 18h46L12-24l6 2L8-41l5 1Z"/>
+ <path fill="${snow}" d="m0-64-13 23 10-4 5 3 4-4 7 5Zm-8 27-10 14 11-2 5-5 8 5 12 2L8-37l-6 4Zm-3 17-11 13 11-1 6-6 12 4 7-2 8 5-11-13-11 4Z"/></g>`
+ return `<path fill="${peak}" d="m0 39 30 11 38-19 28 15 38-37 39 41 17-12 19 16 54-37 29 19 24-13 24 6v87H0Z"/>
+ <path fill="${snow}" d="m0 39 29 12 39-21 27 16-13-2-13-6-13 12-6-3-20 12Zm60 40 74-71 40 42-14-2-17-15-1 12-12-7-19 18 2-11Zm132-14 71-49 30 21-24-7-17 10-3-6Z"/>
+ <path fill="${ice}" d="M0 68q44-6 119 6t135-16l86 9v49H0Z"/>
+ ${[[44,87,.9],[73,83,.7],[90,83,.4],[124,83,.55],[300,73,.9],[321,70,.65]].map(args=>pine(...args)).join('')}
+ <path fill="${snow}" d="M0 76q92-6 154 6t186-10v44H0Z"/>
+ <path fill="${ice}" d="M114 77q21 9 69 12t97 9l-22 3-54-7-36-1-65 17-23-1 63-19Z"/>
+ <path fill="none" stroke="${wood}" stroke-width="3" d="M-2 7Q111 31 308-4"/>
+ <g transform="translate(174 43) rotate(-3)" stroke="#233250" stroke-width="3">
+  <path fill="none" d="M0-27v11m-6-11h12" stroke-width="5"/>
+  <rect x="-20" y="-16" width="40" height="36" rx="8" fill="#ef393a"/>
+  <path d="M-15-10h30V6h-30Z" fill="#65c5ed"/><path d="M-13 1l10-9m7 9 9-9" stroke="#ddfeff"/>
+  <path d="M0-10V6"/><path d="M-14 12h28" stroke="#ffc552"/>
+ </g>
+ <g stroke="#392d45" stroke-width="3">
+  <path fill="#a35a44" d="M227 88V56l21-19 36 5v45Z"/>
+  <path fill="#e2854b" d="M214 88V58l22-22 22 23v29Z"/>
+  <path d="M212 66h45m-43 13h71" stroke="#713f40"/>
+  <path fill="#a8493c" d="M264 49V29h11v20Z"/><path stroke="${snow}" d="M262 29h15" stroke-width="5"/>
+  <path fill="#ce4b42" d="M205 60l29-26 42 4 19 24h-37l-22-19-25 22Z"/>
+  <path d="M207 58l28-25 42 3 19 24-33-3-27-18-23 20Z" fill="${snow}" stroke="${wood}" stroke-width="2"/>
+  <path fill="#ffbc42" d="M219 86V69h11v17Zm17-21h15v14h-15Zm30 2h12v10h-12Z"/><circle cx="236" cy="55" r="5" fill="#fff190"/>
+  <path d="M239 68h9v7h-9Zm29 1h8v5h-8Z" fill="#fff8a8" stroke="none"/>
+ </g>
+ <path fill="${snow}" opacity=".8" d="M270 23q-9-5 2-11 12-7 9-13h15q3 13-11 14-14 2-15 10Z"/>
+ <path fill="${snow}" d="M197 93q14-13 28-6 17-8 43-2 22-12 72-3v17Z"/>
+ ${pine(9,115,1.6)}${pine(53,110,1.13)}${pine(319,111,1.35)}${pine(289,109,.7)}
+ <path fill="${ice}" d="M0 87q66 8 149 29H0Zm340 10q-50 1-93 19h93Z"/>
+ <path fill="${snow}" d="M0 99q54-2 109 17H0Zm340 6q-32-3-70 11h70Z"/>`
 }

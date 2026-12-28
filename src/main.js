@@ -1,6 +1,7 @@
 import {Raid,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
 import {I,coin} from './art.js'
-import {dialog,lobby,btn,icon,worth} from './panels.js'
+import {dialog,lobby,btn,icon,worth,updatePlan} from './panels.js'
+import {mapFor} from './maps.js'
 import {View} from './render.js'
 import {Sound} from './sound.js'
 import {radar} from './radar.js'
@@ -48,8 +49,11 @@ function show(id=''){
  ui.inert=!!id
  game.classList.toggle('obscured',!!id)
  if(y)panel.querySelector('article').scrollTop=y
- if(id==='map')radar($('bigmap'),run,true)
+ if(id==='map')radar($('bigmap'),run,view.island.terrain,true)
 }
+panel.addEventListener('change',e=>{
+ if(modal==='mode'){sound('click');updatePlan(panel,e.target)}
+})
 function dismiss(){
  show(run&&['guide','settings','leave'].includes(modal)?'pause':'')
 }
@@ -84,10 +88,11 @@ function event(id,data){
 }
 function start(){
  show();clearMessages();ready=false;game.className='playing'
- ui.innerHTML='<div class="loading">'+I('Crosshair')+'正在前往晴湾港…</div>'
+ const map=mapFor(s.mapId)
+ ui.innerHTML='<div class="loading">'+I('Crosshair')+'正在前往'+map.name+'…</div>'
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(run)view.homeAgain()
-   run=new Raid(s,view.prepare(),Date.now(),event)
+   run=new Raid(s,view.prepare(map),Date.now(),event)
    view.start(run);radarTime=-1;ready=true;hud()
    view.render(0);hudUpdate();last=sampling=performance.now();frames=0;meter.textContent='';sound('start')
    message('搜索发光补给箱，再去绿色撤离点坚持 3 秒',4200)
@@ -136,7 +141,7 @@ function hudUpdate(){
  const box=r.nearest
  ui.querySelector('[data-do="search"]').hidden=!box||!!r.search
  if(box)set('searchlabel',box.drop?'拾取战利品':box.air?'搜索空投':box.rare?'搜索高级补给':'搜索补给箱')
- if(r.time-radarTime>.076){radar($('mini'),r);radarTime=r.time}
+ if(r.time-radarTime>.076){radar($('mini'),r,view.island.terrain);radarTime=r.time}
 }
 function transact(n){
  if(s.coins<n){message('金币不足，试试出售仓库物资');return false}
@@ -159,7 +164,10 @@ function doAction(action){
  switch(id){
  case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
  case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break
- case 'setmode':s.mode=i;show();break
+ case 'confirmplan':
+   s.mapId=panel.querySelector('[name="mapId"]:checked').value
+   s.mode=Number(panel.querySelector('[name="mode"]:checked').value)
+   show();break
  case 'next':case 'prev':case 'member':
    s.hero=id==='member'?i:(s.hero+(id==='next'?1:2))%heroes.length
    sound('hero');view.select();show();break

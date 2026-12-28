@@ -1,4 +1,5 @@
 import {updateDrop} from './drop.js'
+import {mapFor} from './maps.js'
 export const skills=[
  {name:'疾速爆发',icon:'Zap',hint:'5 秒内移速和射速提升 45%',duration:5,cd:20,color:0xffab29},
  {name:'冰霜脉冲',icon:'Waves',hint:'冻结周围 10 米的守卫 4 秒，消除来弹',duration:4,cd:22,color:0x8beeff},
@@ -15,9 +16,9 @@ export const guns=[
  {name:'极光',type:'突击步枪',hint:'精准点射，远距离作战',mag:24,dmg:34,rpm:410,pellets:1,spread:.018,range:23,load:1.55,price:3800}
 ]
 export const modes=[
- {name:'晴湾港',sky:'晴昼',level:'普通',dur:240,mult:1,count:16,sentries:2,high:.02,gold:.40,diamond:.05},
- {name:'晴湾港',sky:'落日',level:'困难',dur:210,mult:1.6,count:23,sentries:3,high:.04,gold:.50,diamond:.08},
- {name:'晴湾港',sky:'夜袭',level:'危险',dur:180,mult:2.3,count:29,sentries:4,high:.06,gold:.60,diamond:.11}
+ {sky:'晴昼',level:'普通',dur:240,mult:1,count:16,sentries:2,high:.02,gold:.40,diamond:.05},
+ {sky:'落日',level:'困难',dur:210,mult:1.6,count:23,sentries:3,high:.04,gold:.50,diamond:.08},
+ {sky:'夜袭',level:'危险',dur:180,mult:2.3,count:29,sentries:4,high:.06,gold:.60,diamond:.11}
 ]
 export const loot=[
  ['工具钳',95,'Wrench'],['压缩饼干',120,'Cookie'],['锂电池',185,'BatteryCharging'],
@@ -29,7 +30,7 @@ export const contracts=[
  ['初次归航','成功撤离 1 次','wins',1,600,'Flag'],
  ['物资猎手','搜索 6 个补给箱','boxes',6,850,'PackageOpen'],
  ['清剿行动','击败 10 名守卫','kills',10,1100,'Crosshair'],
- ['悬赏令','击败北方雷达站队长','boss',1,1600,'Skull'],
+ ['悬赏令','在任意战场击败队长','boss',1,1600,'Skull'],
  ['满载而归','单次带回价值 3,000 的物资','best',3000,1600,'Trophy'],
  ['金牌特勤','在夜袭难度成功撤离 2 次','night',2,3000,'MoonStar']
 ]
@@ -41,10 +42,9 @@ export const upgrades=[
 export const bonus=(u,s)=>u[4]+s[u[0]]*u[5]
 export const cost=lv=>[650,1450,2900,5200][lv]
 export function fresh(){
- return {coins:1200,hero:0,weapon:0,mode:0,unlocked:[0],stock:loot.map(()=>0),claimed:[],bag:0,armor:0,med:0,
+ return {coins:1200,hero:0,weapon:0,mode:0,mapId:'port',unlocked:[0],stock:loot.map(()=>0),claimed:[],bag:0,armor:0,med:0,
    wins:0,boxes:0,kills:0,boss:0,best:0,night:0,raids:0,sound:true,quality:1,shake:true,fps:false}
 }
-export const zones=[['灯塔岬',-19,-18],['雷达站',0,-19],['集装箱港',19,-18],['十字哨卡',0,0],['椰林营地',-18,17],['车库工坊',17,13],['南岸公路',0,25]]
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
 const digits=new Intl.NumberFormat('en-US',{maximumFractionDigits:0})
@@ -64,11 +64,6 @@ export function rng(seed){
 }
 const cell=(x,z)=>Math.floor(x+32)+Math.floor(z+32)*64
 const EPS=1e-9, exitRadius=2.35, exitSeconds=3
-// Starting positions outside each extraction circle, covering separate approaches.
-const posts=[
- [[-27,-20],[-20,-27],[-21,-22],[-27,-31]],
- [[20,15],[29,23],[23,11],[30.8,16]]
-]
 
 // On entry or exit, intersect the movement segment with the circle. Interpolating
 // the two distances alone loses time when approaching the boundary at an angle.
@@ -88,35 +83,36 @@ export class Raid {
  constructor(profile,blocks,seed=Date.now(),emit=()=>{}){
   this.emit=emit; this.random=rng(seed);this.blocks=blocks; this.mode=profile.mode
   this.spec=modes[this.mode];this.ability=skills[profile.hero];this.hero=heroes[profile.hero];this.gun=guns[profile.weapon]
-  this.p={x:0,z:24,angle:Math.PI,power:0,cool:0,health:this.hero.hp,shield:bonus(upgrades[1],profile),meds:bonus(upgrades[2],profile),
+  const map=this.map=mapFor(profile.mapId)
+  this.p={x:map.spawn[0],z:map.spawn[1],angle:Math.PI,power:0,cool:0,health:this.hero.hp,shield:bonus(upgrades[1],profile),meds:bonus(upgrades[2],profile),
    ammo:this.gun.mag,reserve:this.gun.mag*4,roll:0,cd:0,reload:0,heal:0,hit:0,fire:0,move:0,flash:0}
   this.capacity=bonus(upgrades[0],profile);this.bag=[];this.kills=0;this.elite=0;this.searched=0;this.time=0
   this.search=null;this.closed=false;this.exiting=0;this.exit=null;this.shots=[];this.boxes=[];this.enemies=[];this.bounty=0
-  this.exits=[{x:-26,z:-26,name:'西北码头'},{x:26,z:18,name:'东南停机坪'}]
+  // A sentry warning belongs to this raid, never to the shared map.
+  this.exits=map.exits.map(exit=>({...exit,warned:false}))
   this.walk=new Uint8Array(4096);this.field=new Int16Array(4096);this.queue=new Int16Array(4096)
   for(let i=0;i<4096;i++)this.walk[i]=+this.clear((i%64)-31.5,Math.floor(i/64)-31.5,.62)
   this.repath()
   // Keep one quick tutorial cache within sight of spawn, then distribute by sector.
-  this.spawnBox(2.8,21.3,false)
-  for(const [x,z] of [[-6,24],[11,21],[19,25],[26,8],[1,11],[-10,8],[7,0],[-22,13],[-23,25],[-11,-7],[-26,-12],[21,-5],[25,-22],[-15,-22],[-4,-23],[2,-15],[13,-13],[-21,-2],[10,9],[1,0]]){
-   this.spawnBox(x,z,z<-12||Math.hypot(x,z)<4)
-  }
-  this.addEnemy(0,-19,true)
-  this.addEnemy(4,13)
-  for(const [i,exit] of this.exits.entries()){
-   for(const [j,[x,z]] of posts[i].slice(0,this.spec.sentries).entries()){
+  this.spawnBox(...map.first,false)
+  for(const cache of map.caches)this.spawnBox(...cache)
+  this.addEnemy(...map.boss,true)
+  this.addEnemy(...map.patrol)
+  for(const exit of this.exits){
+   for(const [j,[x,z]] of exit.posts.slice(0,this.spec.sentries).entries()){
     const guard=this.addEnemy(x,z)
     if(guard){guard.post=exit;guard.flank=j%2?1:-1}
    }
   }
   for(let i=this.enemies.length;i<=this.spec.count;i++)this.addEnemy()
-  this.reinforce=23;this.nearest=this.boxes[0];this.targetExit=this.exits[1]
+  this.reinforce=23;this.nearest=this.boxes[0];this.targetExit=this.closestExit()
  }
+ closestExit(){return dist(this.p,this.exits[0])<dist(this.p,this.exits[1])?this.exits[0]:this.exits[1]}
  get value(){return this.bag.reduce((v,i)=>v+i.price,0)}
  get left(){return this.spec.dur-this.time}
  get zone(){
   let name, d=Infinity
-  for(const [id,x,z] of zones){const dis=Math.hypot(x-this.p.x,z-this.p.z);if(dis<d){d=dis;name=id}}
+  for(const [id,x,z] of this.map.zones){const dis=Math.hypot(x-this.p.x,z-this.p.z);if(dis<d){d=dis;name=id}}
   return name
  }
  clear(x,z,r){
@@ -426,7 +422,7 @@ export class Raid {
    if(done)this.shots.splice(i,1)
    if(this.closed)return
   }
-  this.targetExit=dist(p,this.exits[0])<dist(p,this.exits[1])?this.exits[0]:this.exits[1]
+  this.targetExit=this.closestExit()
   this.exit=dist(p,this.targetExit)<exitRadius?this.targetExit:null
   this.exiting+=timeInExit(dt,startX,startZ,p,this.targetExit,!!this.exit)
   // The step is capped at the raid deadline. An exact tie is a valid extraction.

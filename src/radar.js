@@ -1,9 +1,8 @@
-import {rng, zones, dist} from './game.js'
+import {dist} from './game.js'
 
-// Map coordinates follow the walkable square exactly, with a narrow water
-// border to keep the player's pointer visible even at the four corners.
+// Cache both chart sizes with the terrain, including across repeat raids.
 const charts = new WeakMap()
-const span=70, ink='#163547', sea='#198cb2', mint='#55ffc3'
+const span=70, ink='#163547', mint='#55ffc3'
 const tau=Math.PI*2
 function pen(c){
   const paint=(fill,line,width)=>{
@@ -31,43 +30,35 @@ function pen(c){
   return {dot,rect,path,text}
 }
 
-function base(canvas,run,expanded,px){
+function base(canvas,run,terrain,expanded,px){
   const img=canvas.ownerDocument.createElement('canvas')
   img.width=img.height=px
   const c=img.getContext('2d'), {dot,rect,path,text}=pen(c)
   c.scale(px/span,px/span);c.translate(35,35)
   c.lineJoin='round';c.lineCap='round'
-  const rnd=rng(4904)
-  rect(0,0,70,70,sea)
-  for(let i=0;i<100;i++)rect(70*rnd()-35,70*rnd()-35,.6+1.6*rnd(),.2,'#92ebf280')
-  for(const [r,color] of [[33.85,'#68dcdd'],[33.25,'#fff7cf'],[32.85,'#e7c780'],[31.65,'#68aa60']]){
-    c.beginPath();c.roundRect(-r,-r,2*r,2*r,3);c.fillStyle=color;c.fill()
+  // The painted ground is already north-up. Sample its pixels directly so
+  // tracks, footbridges and junctions stay aligned with the collision map.
+  const pixels=c.createImageData(px,px)
+  const source=new Uint32Array(terrain.data.buffer),out=new Uint32Array(pixels.data.buffer)
+  const ratio=terrain.width/px
+  for(let y=0;y<px;y++){
+    const row=Math.floor((y+.5)*ratio)*terrain.width
+    for(let x=0;x<px;x++)out[y*px+x]=source[row+Math.floor((x+.5)*ratio)]
   }
-  for(let i=0;i<310;i++)dot(60*rnd()-30,60*rnd()-30,.3+rnd()*2.2,rnd()<.5?'#43955666':'#b5d85e66')
-  for(const route of [[-18,-2,-18,-14,-26,-26],[-18,-14,-4,-18],[-15,2,-18,15,-27,26],
-    [-18,15,-2,24],[-1,20,10,14],[2,26,24,27]])path(route,null,'#d6c380',2.7)
-  for(const [x,z,w,d] of [[19.5,-18,24,27],[17.5,15,21,21],[0,-21,14,17]]){
-    rect(x,z,w,d,'#758f8b')
-    rect(x,z,w-.65,d-.65,'#94aaa1')
-    for(let i=2;i<w-1;i+=3)rect(x-w/2+i,z,.1,d,'#c7d8b573')
-    for(let i=2;i<d-1;i+=3)rect(x,z-d/2+i,w,.1,'#c7d8b573')
+  c.putImageData(pixels,0,0)
+  rect(0,0,70,70,'#102d463e')
+  const snow=run.map.id==='snow',mine=run.map.id==='mine'
+  for(const s of [-1,1]){
+    rect(33.5*s,0,3,70,'#102d4659');rect(0,33.5*s,64,3,'#102d4659')
   }
-  for(const [r,col] of [[6.08,'#c4c4a7'],[5.48,'#657f87']]){
-    rect(0,0,64,r,col);rect(0,0,r,64,col)
-  }
-  for(let i=5;i<32;i+=2.6)for(const sign of [-1,1]){
-    rect(sign*i,0,1.35,.18,'#f5df95');rect(0,sign*i,.18,1.35,'#f5df95')
-  }
-  dot(0,-19,4.26,'#627a82','#d5d8af',.3)
-  dot(0,-19,3.45,null,'#dfc66e',.18)
   for(const {x,z,w,d} of run.blocks){
     if(w<1.7 && d<1.7){
       dot(x,z+.28,1.06,'#315f46')
-      dot(x,z,.94,'#418550')
-      dot(x-.21,z-.23,.59,'#78b853')
+      dot(x,z,.94,snow?'#286184':'#418550')
+      dot(x-.21,z-.23,.59,snow?'#eefaff':'#78b853')
     }else{
       rect(x,z+.18,w,d,'#334f55')
-      const color=w===5.5||d===5.5?'#ba7652':Math.max(w,d)>4.5?'#bc9465':'#526865'
+      const color=mine?'#a14b34':snow?'#4c6a89':w===5.5||d===5.5?'#ba7652':Math.max(w,d)>4.5?'#bc9465':'#526865'
       rect(x,z,w,d,color)
       if(d>.75)rect(x,z-d*.38,w,.18,'#ffffff57')
       if(w>3.5&&d>2)rect(x,z,w,.24,'#463c3778')
@@ -78,9 +69,8 @@ function base(canvas,run,expanded,px){
   }
   if(expanded){
     // Shift place names off the centre of landmarks and busy loot positions.
-    const offsets=[[0,2.5],[0,7],[0,6],[-1,3.5],[0,2],[0,.4],[0,3.7]]
-    zones.forEach(([name,x,z],i)=>text(x+offsets[i][0],z+offsets[i][1],name,2.05))
-    for(const exit of run.exits)text(exit.x<0?-21.7:24.1,exit.z<0?-30.2:22.5,exit.name,2.02,mint)
+    for(const [name,x,z,dx,dz] of run.map.zones)text(x+dx,z+dz,name,2.05)
+    for(const exit of run.exits)text(...exit.label,exit.name,2.02,mint)
   }
   const s=expanded?1:1.45
   path([-s,-34.5+s,0,-34.5,s,-34.5+s],null,'#ffffff',.4*s)
@@ -88,20 +78,18 @@ function base(canvas,run,expanded,px){
   const dim=c.createRadialGradient(0,0,22,0,0,46)
   dim.addColorStop(0,'#00204400');dim.addColorStop(1,'#00204440')
   rect(0,0,70,70,dim)
-  return {img,blocks:run.blocks,px}
+  return img
 }
 
-export function radar(canvas,run,expanded=false){
+export function radar(canvas,run,terrain,expanded=false){
   const px=expanded?900:320
   if(canvas.width!==px||canvas.height!==px)canvas.width=canvas.height=px
-  let chart=charts.get(canvas)
-  if(!chart||chart.px!==px||chart.blocks!==run.blocks){
-    chart=base(canvas,run,expanded,px)
-    charts.set(canvas,chart)
-  }
+  if(!charts.has(terrain))charts.set(terrain,{})
+  const sizes=charts.get(terrain)
+  const chart=sizes[px]??(sizes[px]=base(canvas,run,terrain,expanded,px))
   const c=canvas.getContext('2d'),{dot,path,rect}=pen(c)
   c.save()
-  c.drawImage(chart.img,0,0)
+  c.drawImage(chart,0,0)
   c.scale(px/span,px/span);c.translate(35,35)
   c.lineJoin='round';c.lineCap='round'
   const {p,time}=run, scale=expanded?.62:1, wave=.5-.5*Math.cos(time*4)

@@ -1,12 +1,13 @@
 import {skills,heroes,guns,modes,loot,contracts,upgrades,bonus,cost,money,clock} from './game.js'
 import {I,coin,logo,badges,gunArt,mapArt} from './art.js'
+import {maps,mapFor} from './maps.js'
 
 export const btn=(cmd,html,cl='',text='')=>'<button type="button" data-do="'+cmd+'" class="'+cl+'" '+(text?'title="'+text+'" aria-label="'+text+'"':'')+'>'+html+'</button>'
 export const icon=(cmd,id,text,cl='')=>btn(cmd,I(id),'round '+cl,text)
 export const price=n=>'<span class="price">'+coin+money(n)+'</span>'
 const weather=i=>I(['Sun','Sunset','MoonStar'][i])
 export function lobby(s){
- const h=heroes[s.hero],gun=guns[s.weapon],m=modes[s.mode]
+ const h=heroes[s.hero],gun=guns[s.weapon],m=modes[s.mode],map=mapFor(s.mapId)
  const ready=contracts.filter((c,i)=>s[c[2]]>=c[3]&&!s.claimed.includes(i)).length
  return `<div class="brand" aria-label="尾巴行动">${logo}
  <div class="wordmark"><h1>尾巴<span>行动</span></h1><div class="sublogo"><b></b>TAIL OPS<b></b></div></div></div>
@@ -21,7 +22,7 @@ export function lobby(s){
  ${btn('hero','<b>'+h.name+'</b><small>'+I(['Zap','Send','Shield'][s.hero])+h.skill+' · '+h.hint+'</small>','identity','队员特长')}
  ${icon('next','ChevronRight','下一位队员')}</div>
  <section class="deploy">
- ${btn('mode',mapArt(s.mode)+'<div class="maplabel"><b>'+I('MapPin')+m.name+'</b><div><strong class="level d'+s.mode+'">'+m.level+'</strong>'+weather(s.mode)+m.sky+'</div></div><span>'+I('ChevronRight')+'</span>','destination','选择战场')}
+ ${btn('mode',mapArt(s.mode,map.id)+'<div class="maplabel"><b>'+I('MapPin')+map.name+'</b><div><strong class="level d'+s.mode+'">'+m.level+'</strong>'+weather(s.mode)+m.sky+'</div></div><span>换图'+I('ChevronRight')+'</span>','destination','选择战场')}
  ${btn('start',I('Crosshair')+'开始行动'+I('ChevronsRight'),'launch','开始行动')}
  </section>`
 }
@@ -50,14 +51,41 @@ const guide=`<div class="steps">
  <div>${I('LogOut')}<b>带货撤离</b><small>小心驻守小队，在绿圈内坚持 3 秒。倒地或超时会丢失物资。</small></div>
  </div>
  <div class="bindings">${[['WASD','移动'],['鼠标左键','瞄准射击'],['空格','翻滚避伤'],['R','换弹'],['Q','急救'],['M','战术地图'],['Tab','背包'],['Esc','暂停'],['C','主动技能'],['E','搜箱拾取'],['F','自动射击'],['方向键','移动']].map(([key,txt])=>'<div><kbd>'+key+'</kbd>'+txt+'</div>').join('')}</div>
- <p>搜完两箱或开局 42 秒后，红色空投箱会送来星海晶钻。击败雷达站队长可搜到金冠。触屏用左侧摇杆移动，按住准星自动射击。</p>`
+ <p>搜完两箱或开局 42 秒后，红色空投箱会送来星海晶钻。战术地图上的红色骷髅标记了队长，击败后可搜到金冠。触屏用左侧摇杆移动，按住准星自动射击。</p>`
+
+function battlePlan(s){
+ const selected=mapFor(s.mapId)
+ const choice=(name,value,checked,label,body)=>`<label>
+   <input type="radio" name="${name}" value="${value}" aria-label="${label}" ${checked?'checked':''}>
+   <span class="plan-card">${body}<i>${I('Check')}</i></span></label>`
+ return `<div class="trio terrains" role="radiogroup" aria-label="地图">
+   ${maps.map(map=>choice('mapId',map.id,map===selected,map.name,
+     mapArt(s.mode,map.id,'picker')+'<b>'+map.name+'</b><small>'+map.hint+'</small>')).join('')}
+   </div>
+   <h3>行动难度</h3>
+   <div class="trio difficulties" role="radiogroup" aria-label="行动难度">
+   ${modes.map((m,i)=>choice('mode',i,i===s.mode,m.sky+' · '+m.level,
+     '<b>'+weather(i)+m.sky+'<em class="level d'+i+'">'+m.level+'</em></b><small>'+clock(m.dur)+' · '+m.count+' 名守卫</small><strong>赏金 ×'+m.mult+'</strong>')).join('')}
+   </div>`
+}
+
+export function updatePlan(panel,input){
+ if(input.name==='mode'){
+   for(const radio of panel.querySelectorAll('[name="mapId"]')){
+     radio.parentElement.querySelector('.mapart').outerHTML=mapArt(Number(input.value),radio.value,'picker')
+   }
+ }else if(input.name==='mapId'){
+   panel.querySelector('#boss-zone').textContent=mapFor(input.value).bossZone
+ }
+}
 export function dialog(id,s,r){
  let title,part,footer='',moneyBar=false,narrow=false
  switch(id){
  case 'guide':title='行动指南';part=guide;footer=btn('close','知道了','gold');break
  case 'mode':
-   title='选择行动难度'
-   part='<div class="trio">'+modes.map((m,i)=>btn('setmode:'+i,mapArt(i)+'<b>'+weather(i)+m.sky+' · '+m.level+'</b><small>限时 '+clock(m.dur)+'　守卫 '+m.count+'</small><strong>赏金 ×'+m.mult+(s.mode===i?' '+I('Check'):'')+'</strong>','option '+(s.mode===i?'equipped':''))).join('')+'</div><p>晴湾港 · 难度越高，守卫越强，搜到珍稀物资的机会也越大。</p>';break
+   title='选择战场'
+   part=battlePlan(s)
+   footer='<div class="captain">'+I('Skull')+'队长驻地 <b id="boss-zone">'+mapFor(s.mapId).bossZone+'</b></div>'+btn('confirmplan','确认选择'+I('Check'),'gold');break
  case 'settings':
    title='游戏设置';narrow=true
    part=[['sound','Volume2','游戏音效'],['shake','Zap','镜头震动'],['quality','Settings2','渲染画质'],['fps','Timer','显示帧率']].map(([key,ico,name])=>'<div class="row">'+I(ico)+'<div>'+name+'</div>'+btn('toggle:'+key,key==='quality'?s[key]?'精细':'流畅':s[key]?'开启':'关闭',s[key]?'green':'plain',name+'切换')+'</div>').join('')+'<p>进度保存在当前浏览器。设备发热或帧率偏低时可切换为流畅画质。</p>';break
@@ -79,7 +107,7 @@ export function dialog(id,s,r){
  case 'bag':
    title='战术背包';part='<div class="between"><b>容量 '+r.bag.length+' / '+r.capacity+'</b><b>物资价值 '+price(r.value)+'</b></div>'+bagList(r)+'<p>背包满时会自动替换价值最低的物资。安全撤离后才能带回仓库。</p>';footer=btn('close','继续行动','gold');break
  case 'map':
-   title='战术地图';narrow=true;part='<canvas id="bigmap"></canvas><div class="legend"><span>自己</span><span>撤离点</span><span>物资</span><span>守卫</span><span>空投</span></div>';break
+   title='战术地图 · '+r.map.name;narrow=true;part='<canvas id="bigmap"></canvas><div class="legend"><span>自己</span><span>撤离点</span><span>物资</span><span>守卫</span><span>空投</span></div>';break
  case 'pause':
    title='行动暂停';narrow=true
    part='<div class="stack">'+btn('close',I('Play')+'继续行动','gold')+btn('guide',I('CircleHelp')+'行动指南','plain')+btn('settings',I('Settings')+'游戏设置','plain')+btn('leave','放弃本局','quiet')+'</div>';break
@@ -88,7 +116,7 @@ export function dialog(id,s,r){
    title=r.win?'撤离成功！':r.reason==='超时'?'撤离超时':r.reason==='放弃'?'行动终止':'行动失败'
    part='<div class="outcome">'+I(r.win?'Trophy':'Shield')+(r.win?'战利品已入库　赏金 +'+price(r.bounty):'本局物资遗失，已解锁的装备保留')+'</div>'+stats([['行动用时',clock(r.time)],['击败守卫',r.kills],['搜索箱子',r.searched],[r.win?'带回价值':'损失价值',money(r.value)]])
    if(r.bag.length)part+='<div class="items '+(r.win?'':'lost')+'">'+r.bag.map(item=>tile(item)).join('')+'</div>'
-   else part+='<p>下次试试搜索金色补给箱，或挑战北方雷达站的队长。</p>'
+   else part+='<p>下次试试搜索金色补给箱，或挑战'+r.map.bossZone+'的队长。</p>'
    footer=btn('home',I('House')+'返回大厅','plain')+btn('start',I('RotateCcw')+'再次行动','gold');break
  }
  return `<div class="shade"><section role="dialog" aria-label="${title}" class="sheet ${narrow?'small':''}"><header><h2>${title}</h2>${moneyBar?price(s.coins):''}${id==='end'?'':icon('close','X','关闭')}</header><article>${part}</article>${footer?'<footer>'+footer+'</footer>':''}</section></div>`

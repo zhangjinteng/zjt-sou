@@ -166,12 +166,29 @@ export class View{
    const scale=Math.min(1.6,devicePixelRatio)
    this.overlay.width=w*scale;this.overlay.height=h*scale;this.ctx.setTransform(scale,0,0,scale,0,0)
  }
- prepare(){
+ prepare(map){
    if(!this.field){
      this.field=new T.Scene();this.field.background=new T.Color(0x5dccdc)
-     this.day=lights(this.field,true);this.island=makeIsland(this.field)
+     this.day=lights(this.field,true)
      this.lamp=new T.PointLight(0xffe9ba,0,9,1.6)
      this.field.add(this.lamp)
+   }
+   if(this.map!==map){
+     // Reuse a field on replay, but keep only one map's GPU resources resident.
+     if(this.terrain){
+       this.field.remove(this.terrain)
+       const materials=new Set(),geometries=new Set()
+       this.terrain.traverse(o=>{
+         if(o.geometry)geometries.add(o.geometry)
+         if(o.material)materials.add(o.material)
+       })
+       for(const geometry of geometries)geometry.dispose()
+       for(const material of materials){material.map?.dispose();material.dispose()}
+     }
+     this.terrain=new T.Group()
+     this.island=makeIsland(this.terrain,map)
+     this.field.add(this.terrain)
+     this.map=map
    }
    return this.island.blocks
  }
@@ -346,7 +363,7 @@ export class View{
      c.fillStyle=e.boss?'#ff8a35':'#ff5946';c.fillRect(x-l/2,y,l*e.health/e.max,4)
      if(e.frozen)label(x,y-14,'冻结','#82fcff',13)
      else if(e.alert&&e.fire<.48)label(x,y-14,'！','#ff503b',24)
-     else if(e.boss)label(x,y-12,'港湾队长','#fff0a6',13)
+     else if(e.boss)label(x,y-12,r.map.bossZone+'队长','#fff0a6',13)
    }
    for(const b of this.popups){
      const {x,y}=this.point(b,2.3+(.59-b.time)*2.8)
