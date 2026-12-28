@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Tidewatch outpost. All scenery is built once and batched by how it moves.
 // The stage is at the origin, the bay opens away from the camera towards -Z.
-export function makeLobby(scene){
+export function makeLobby(scene,{sun,hemi}){
   const root=new T.Group();
   root.name='潮汐前哨';
   scene.add(root);
@@ -85,7 +85,10 @@ export function makeLobby(scene){
   }
 
   // Direction-based gradient keeps the horizon stable on varying aspect ratios.
+  const colorUniform=()=>({value:new T.Color()});
+  const sky={horizon:{value:scene.fog.color},middle:colorUniform(),zenith:colorUniform(),glow:colorUniform(),disc:colorUniform()};
   const dome=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({
+    uniforms:sky,
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -95,11 +98,14 @@ export function makeLobby(scene){
       }`,
     fragmentShader:`
       varying vec3 ray;
+      uniform vec3 horizon,middle,zenith,glow,disc;
       void main(){
         vec3 d=normalize(ray);
-        vec3 sky=mix(vec3(.76,.955,1.), vec3(.027,.409,.92),pow(smoothstep(-.055,.29,d.y),.66));
-        float light=pow(max(0.,dot(d,normalize(vec3(-.45,.27,-1.)))),13.);
-        gl_FragColor=vec4(sky+vec3(.28,.17,.028)*light,1.);
+        vec3 sky=mix(horizon,middle,smoothstep(-.04,.15,d.y));
+        sky=mix(sky,zenith,smoothstep(.1,.27,d.y));
+        float r=distance(d,normalize(vec3(-.21,.166,-1.)));
+        sky+=glow/(1.+r*r*145.);
+        gl_FragColor=vec4(mix(sky,disc,1.-smoothstep(.030,.032,r)),1.);
         #include <colorspace_fragment>
       }`,
     side:T.BackSide,depthWrite:false,depthTest:false
@@ -122,34 +128,37 @@ export function makeLobby(scene){
   cloud(-30,3.75,-58,2.65);cloud(26,3.37,-60,2.30);cloud(7,1.74,-58,1.46);
   cloud(-9,2.8,-59,1.12);cloud(16.9,8.05,-58,.57);
   cloud(-19,9.69,-58,.48);cloud(39,8.16,-60,1.3);
-  const clouds=batch('海风积云',flat);
+  const clouds=batch('海风积云',flat.clone());
 
   // Animated shader ripples. World-space bands thin out to subpixel highlights
   // in the distance, without camera-facing textures or a per-frame mesh rebuild.
   const clock={value:0};
+  const sea={time:clock,horizon:sky.horizon,shallows:colorUniform(),deep:colorUniform(),gleam:colorUniform()};
   const water=new T.Mesh(new T.PlaneGeometry(162,95),new T.ShaderMaterial({
-    uniforms:{time:clock},
+    uniforms:sea,
     vertexShader:`
       varying vec3 v;
       void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,
     fragmentShader:`
       varying vec3 v;
       uniform float time;
+      uniform vec3 horizon,shallows,deep,gleam;
       float noise(vec2 p){return fract(sin(dot(p,vec2(12.67,81.93)))*17185.765);}
       void main(){
         vec2 a=v.xz;
         float h=smoothstep(6.,42.,-a.y);
-        vec3 color=mix(vec3(.024,.764,.72),vec3(.015,.326,.66),h);
+        vec3 color=mix(shallows,deep,h);
         float t=time*.5;
         float w=sin(a.y*3.9+sin(a.x*1.8+t)+t);
         vec2 u=vec2(a.x*1.2+t*.29,a.y*3.1+w*.15+t*.24);
         float j=noise(floor(u));
-        float gleam=smoothstep(.65,1.,j)*(.60+.4*sin(t*3.+j*11.));
+        float sparkle=smoothstep(.65,1.,j)*(.60+.4*sin(t*3.+j*11.));
         vec2 d=abs(fract(u)-.5);
         float band=1.-smoothstep(.05,.18,d.y+.26*d.x);
-        color+=vec3(.7,.86,.92)*band*gleam;
-        color+=vec3(.012,.034,.042)*w;
-        gl_FragColor=vec4(mix(color,vec3(.55,.861,.974),smoothstep(36.,75.,-a.y)),1.);
+        float reflection=1.-smoothstep(.01,.13,abs(a.x/(cameraPosition.z-a.y)+.21+.018*w));
+        color+=gleam*(band*sparkle+reflection*(.08+.45*band*j));
+        color*=1.+.05*w;
+        gl_FragColor=vec4(mix(color,horizon,smoothstep(36.,75.,-a.y)),1.);
         #include <colorspace_fragment>
       }`
   }));
@@ -585,10 +594,62 @@ export function makeLobby(scene){
   const specks=new T.Points(particles,new T.PointsMaterial({color:0xfff4b7,size:.016,transparent:true,opacity:.67,depthWrite:false}));
   specks.frustumCulled=false;root.add(specks);
 
-  function update(t){
+  // Night detail is batched and hidden by day. Keep these after the scenery so
+  // adding stars never changes the seeded placement of islands or foliage.
+  for(let i=0;i<195;i++){
+    const x=between(-55,55),y=between(4,22),r=between(.034,.088);
+    if(Math.hypot(x+15.5,y-13.68)<2.65)continue;
+    const left=[x-r,y,-69],right=[x+r,y,-69];
+    triangle(left,right,[x,y+r*1.55,-69],0xfff7ce);
+    triangle(left,right,[x,y-r*1.55,-69],0xdaefff);
+  }
+  const stars=batch('海上星空',flat);
+  cyl(lx,4.81,lz,.426,.76,0xfffbb1);
+  for(const [x,z,s] of [[-8.54,-20.49,1],[-5.26,-21.08,.72]]){
+    box(x+.27*s,.911*s,z+.612*s,.317*s,.327*s,.018*s,0xffd355);
+  }
+  for(const x of [-4.12,-2.76,-1.31,1.31,2.76,4.12])cyl(x,.612,-3.239,.042,.06,0xff9034);
+  for(let j=0;j<10;j++)box(4+j*1.07,.06,-15.42,.2,.06,.06,0xffed91);
+  const lights=batch('引航灯',flat);
+  const halo=new T.Mesh(new T.PlaneGeometry(4.5,4.5),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:clock},
+    vertexShader:`varying vec2 a;void main(){a=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+      varying vec2 a;
+      uniform float time;
+      void main(){
+        float pulse=.66+.34*cos(time*2.);
+        float intensity=pow(max(0.,1.-length(a)),3.);
+        gl_FragColor=vec4(1.,.56,.11,pulse*intensity);
+        #include <colorspace_fragment>
+      }`
+  }));
+  halo.position.set(lx+.15,4.74,lz+.61);root.add(halo);
+
+  // Retint the harbour separately from the operator's soft key light.
+  let period;
+  function setPeriod(i){
+    period=i;
+    scene.fog.color.set([0xb9e9fa,0xffbe82,0x5374a8][i]);
+    sky.middle.value.set([0x7ed7fc,0xf48576,0x293a83][i]);
+    sky.zenith.value.set([0x258ff1,0x825198,0x0c163e][i]);
+    sky.glow.value.set([0xffed9b,0xffae48,0x5a89e9][i]);
+    sky.disc.value.set([0xfffeed,0xfff6a2,0xe2faff][i]);
+    clouds.material.color.set([0xffffff,0xffb597,0x44599a][i]);
+    sea.shallows.value.set([0x2ce2dc,0x54799c,0x0c5e82][i]);
+    sea.deep.value.set([0x229ad5,0xb96979,0x152a61][i]);
+    sea.gleam.value.set([0xdaeeff,0xffc261,0x62b5ff][i]);
+    lit.color.set([0xffffff,0xffd7ce,0x839ad7][i]);
+    sun.color.set([0xfff2db,0xffdbab,0xd3e9ff][i]);
+    hemi.color.set([0xfffdf1,0xffe0f0,0xcedcff][i]);
+    stars.visible=i===2;
+    lights.visible=halo.visible=i!==0;
+  }
+  function update(t,mode=0){
+    if(mode!==period)setPeriod(mode);
     clock.value=t;
     clouds.position.x=Math.sin(t*.049)*3.55;
-    blimp.position.set(-3.69+.82*Math.sin(t*.082),7.1+.24*Math.sin(t*.69),-25);
+    blimp.position.set(-2.93+.55*Math.sin(t*.082),7.1+.24*Math.sin(t*.69),-25);
     blimp.rotation.z=-.085+.057*Math.sin(t*.56);
     for(let i=0;i<rotors.length;i++)rotors[i].rotation.z=t*(.53+i*.072)+2.1*i;
     for(let i=0;i<buoys.length;i++){

@@ -1,0 +1,194 @@
+/* The harbor stays interactive between the controls, including the turntable. */
+.harbor{
+ --left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));
+ --bottom:max(var(--pad),env(safe-area-inset-bottom));--top:max(2.2rem,env(safe-area-inset-top));
+ --navy:linear-gradient(150deg,#2e5772,#132c44 78%);
+ --rim:inset 0 .18rem #ffffff50,inset 0 -.22rem #05192c77,var(--low);
+ position:absolute;inset:0;
+ background:linear-gradient(0deg,#051f38aa,transparent 28%),radial-gradient(ellipse at center,transparent 49%,#0b244c38);
+}
+.brand,.tools,.menu,.chooser,.deploy,.loadout{position:absolute;display:flex;align-items:center}
+.brand{left:var(--left);top:var(--top);transform-origin:left top;transform:skew(-7deg) rotate(-4deg);filter:drop-shadow(0 .29rem 0 #142639) drop-shadow(0 .32rem .23rem #13203366);color:white}
+.tools{top:var(--top);right:var(--right);gap:1rem}
+.tools .round{width:max(4rem,36px);height:max(4rem,36px);font-size:max(1.72rem,16px)}
+.wealth{color:white;border:var(--edge);border-radius:3rem;height:3.15rem;padding:0 .22rem 0 0;background:var(--navy);box-shadow:var(--rim);font-size:max(1.52rem,12px);min-width:11.6rem;justify-content:space-between;margin-right:.46rem;gap:.9rem}
+.wealth .coin{width:3.72rem;margin-left:-.77rem}
+.wealth b{color:var(--ink);display:grid;place-content:center;background:#ffd746;border-radius:50%;width:2.18rem;height:2.18rem;box-shadow:inset 0 -.25rem #f09816}
+.wealth b svg{width:1.55rem;height:1.55rem;stroke-width:4}
+
+.menu{left:calc(var(--left) + 1rem);top:47%;translate:0 -50%;flex-direction:column;gap:1.8rem}
+.stickerbtn,.loadout,.ticket,.crew-swap,.launch{border:var(--edge);border-radius:1.32rem;box-shadow:var(--low)}
+.stickerbtn{width:12.4rem;height:5.35rem;justify-content:start;padding-left:5.6rem;transform:skew(-6deg);background:linear-gradient(#fffef4,#fff4d8);box-shadow:inset 0 .24rem white,inset 0 -.34rem #c7d3cf,var(--low)}
+.stickerbtn span{font-size:1.75rem;letter-spacing:.08em;text-align:left;transform:skew(4deg);padding-bottom:.25rem}
+.stickerbtn small{color:#44627a;font-size:1rem;letter-spacing:0}
+.stickerbtn i{position:absolute;top:-1rem;right:-.8rem;font:900 1.2rem/1.55 system-ui;background:#e5412e;border:var(--edge);color:white;border-radius:3rem;padding:0 .5rem}
+.sticker{width:6.26rem;filter:drop-shadow(0 .18rem 0 var(--ink));rotate:-7deg}
+.stickerbtn .sticker{position:absolute;left:-1.55rem;bottom:.05rem;transform:skew(6deg);transition:rotate .16s}
+.stickerbtn:nth-child(2) svg{rotate:6deg}
+.loadout{bottom:var(--bottom);left:var(--left);width:18rem;height:7.65rem;background:repeating-linear-gradient(-55deg,#ffffff08 0 .75rem,transparent .75rem 1.55rem),var(--navy);color:white;box-shadow:var(--rim);transform:skew(-5deg);padding:0 1.16rem .66rem;align-items:end;justify-content:space-between}
+.loadout .gunart{position:absolute;width:86%;left:6%;bottom:2.68rem;filter:drop-shadow(0 .3rem 0 #0c213fa6);rotate:-2deg}
+.loadout b{display:flex;align-items:center;gap:.69rem;font-size:1.56rem;letter-spacing:.06rem}
+.loadout small{color:#cae6f1;font-size:1.1rem}
+.loadout i{color:#ffdf49;display:flex;margin-bottom:.12rem}
+
+.chooser{bottom:var(--bottom);left:50%;transform:translateX(-50%);gap:1.6rem}
+.crew-swap{width:5.1rem;aspect-ratio:1;background:linear-gradient(#ffeb8c,#ffad37);border-radius:50%;box-shadow:inset 0 0 0 .22rem #fffbd0,var(--low)}
+.crew-swap.rabbit{background:linear-gradient(#ffe7f8,#fd98bc)}
+.crew-swap.cat{background:linear-gradient(#9cfff6,#16c7b6)}
+.crew-swap .portrait{width:96%;translate:0 -6%;transition:rotate .2s}
+.crew-swap svg:last-child{position:absolute;width:45%;height:45%;left:-24%;bottom:0;background:var(--cream);border:max(2px,.2rem) solid var(--ink);border-radius:50%;stroke-width:4}
+.crew-swap:last-child svg:last-child{right:-24%;left:auto}
+.identity{flex-direction:column;gap:.57rem}
+.identity b,.maplabel>b{paint-order:stroke fill;color:white;font-size:2.22rem;letter-spacing:.04em;-webkit-text-stroke:.55rem var(--ink);text-shadow:0 .26rem var(--ink);transform:skew(-5deg)}
+.identity small,.identity span{display:flex;align-items:center;gap:.36em}
+.identity small{border-radius:2rem;background:#0a2339f2;border:.1rem solid #91d8f366;color:white;font-weight:850;line-height:1.45;padding:.22rem .95rem;font-size:1.11rem}
+.identity span{margin-left:.38rem;border-left:1px solid #ffffff50;padding-left:.72rem}
+.identity svg{width:1.12em;height:1.12em;color:#ffce42;fill:currentColor}
+.identity span svg{color:#ff8470}
+
+/* A single illustrated boarding pass groups map, difficulty and optional order. */
+.deploy{bottom:var(--bottom);right:var(--right);width:26.6rem;flex-direction:column;gap:1.18rem;transform:skew(-3deg)}
+.ticket{position:relative;width:100%;background:var(--ink);color:white;overflow:hidden}
+.destination{width:100%;height:8.42rem;display:flex;justify-content:start;text-align:left;padding:0 1.18rem;overflow:hidden;border-radius:1rem 1rem 0 0}
+.destination .mapart,.destination:before{position:absolute;inset:0;width:100%;height:100%}
+.destination .mapart{height:auto;top:50%;translate:0 -50%;transition:scale .3s}
+.destination:before{content:"";z-index:1;background:linear-gradient(85deg,#081c34ef,#082340aa 34%,transparent 73%);box-shadow:inset 0 0 0 .16rem #fff6;border-radius:inherit}
+.destination:focus-visible,.conditions button:focus-visible,.dispatch-order:focus-visible{outline:3px solid #ffce38;outline-offset:-4px;z-index:2}
+.maplabel,.map-edit{position:relative;z-index:1}
+.maplabel>b,.maplabel small,.map-edit,.ticket-stars,.conditions,.dispatch-order,.order-tag{display:flex;align-items:center}
+.maplabel>b{font-size:2.13rem;gap:.26rem;letter-spacing:.04rem}
+.maplabel>b svg{color:#ffd739;width:1em;filter:drop-shadow(0 .15rem 0 var(--ink))}
+.maplabel small{gap:.3em;font-size:1.12rem;margin-top:.75rem;text-shadow:0 1px #123;font-variant-numeric:tabular-nums}
+.maplabel small span{margin-left:.3rem;border-left:1px solid #fffa;padding-left:.68rem;color:#ffe796}
+.map-edit,.ticket-stars{position:absolute;right:.64rem;gap:.18rem;background:#0b263ff2;border:.12rem solid #fffa;border-radius:1.5rem}
+.map-edit{bottom:.55rem;padding:.33rem .28rem .33rem .75rem;font-size:1.1rem}
+.map-edit svg,.dispatch-order>svg{stroke-width:3.7}
+.ticket-stars{top:.55rem;padding:.24rem .58rem;pointer-events:none;z-index:1}
+.ticket-stars i{color:#caddea;font-size:.95rem}
+.ticket-stars .lit svg{color:#ffce35;fill:currentColor}
+.conditions{gap:.35rem;padding:.49rem;background:linear-gradient(#193953,#112941)}
+.conditions button{font-size:1.24rem;gap:.4em;flex:1;min-height:3rem;border-radius:.74rem;color:#e5f5ff;background:#ffffff12}
+.conditions button svg{width:1.22em;stroke-width:2.7}
+.conditions [aria-pressed=true]{color:#143049;background:#65ead1;box-shadow:inset 0 .18rem #ffffffaa,inset 0 -.26rem #25b49f}
+.conditions :nth-child(2)[aria-pressed=true]{background:#ffb45e;box-shadow:inset 0 .18rem #fff2a6,inset 0 -.26rem #e57620}
+.conditions :nth-child(3)[aria-pressed=true]{background:#e2bbff;box-shadow:inset 0 .18rem #fff0ff,inset 0 -.26rem #b385ea}
+.dispatch-order{width:100%;height:3.61rem;background:linear-gradient(#fffdf0,#ffefc9);box-shadow:inset 0 -.24rem #d2c3a0;gap:.64rem;padding:0 .8rem .18rem;color:var(--ink);font-size:1.15rem}
+.order-tag{gap:.3em;color:#11645d;padding-right:.7rem;border-right:.15rem dashed #bbb79c}
+.dispatch-order .price{margin-left:auto;gap:.21em;color:#874312}
+.launch{position:relative;isolation:isolate;overflow:hidden;width:100%;height:6.65rem;gap:1rem;padding-bottom:.39rem;font-weight:1000;font-size:2.65rem;letter-spacing:.08em;-webkit-text-stroke:.065rem;text-shadow:0 .14rem #ffed7b}
+.launch svg{width:1.04em;stroke-width:3.3}
+.launch:before,.launch:after{content:"";position:absolute;z-index:-1;inset:0}
+.launch:before{background:repeating-linear-gradient(-60deg,#d469002c 0 .8rem,transparent .8rem 1.48rem);mask-image:linear-gradient(90deg,black,transparent 22%,transparent 78%,black)}
+.launch:after{background:linear-gradient(110deg,transparent 35%,#fff6 47%,transparent 49%,#fff5 52%,transparent 64%);animation:glint 5s ease-in-out infinite}
+.launch svg:last-child{animation:go 1.6s infinite;opacity:.7}
+@keyframes glint{0%,70%{transform:translateX(-100%)}92%,100%{transform:translateX(100%)}}
+@media(hover:hover){
+ .ticket button:hover{translate:none}
+ .destination:hover .mapart{scale:1.08}
+ .crew-swap:hover .portrait,.stickerbtn:hover .sticker{rotate:4deg}
+ .crew-swap:last-child:hover .portrait,.stickerbtn:nth-child(2):hover .sticker{rotate:-6deg}
+ .conditions button:not([aria-pressed=true]):hover{background:#ffffff30}
+}
+
+/* On short landscape devices preserve the hit targets even when rem shrinks. */
+@media(max-width:1000px),(max-height:555px){
+ .harbor{--top:max(1.8rem,env(safe-area-inset-top))}
+ .brand{scale:.91}
+ .tools{gap:.82rem}
+ .stickerbtn{width:13.9rem;height:6rem;padding-left:5.66rem}
+ .stickerbtn small{font-size:max(1.18rem,9px)}
+ .stickerbtn span{font-size:max(1.92rem,13px)}
+ .stickerbtn i{font-size:11px}
+ .menu{gap:1.47rem}
+ .deploy{width:min(30rem,30vw)}
+ .maplabel small,.map-edit,.ticket-stars i,.loadout small{font-size:max(1.21rem,10px)}
+ .conditions button{min-height:max(3.6rem,34px);font-size:max(1.37rem,12px)}
+ .dispatch-order{font-size:max(1.3rem,11.5px);height:max(4.2rem,34px);gap:.42rem}
+ .identity small{font-size:max(1.28rem,10px)}
+ .crew-swap{width:max(5.55rem,38px)}
+ .loadout b{font-size:max(1.64rem,13px)}
+ .launch{height:max(7rem,46px);font-size:2.8rem}
+ .destination .mapart{width:max(100%,25rem)}
+}
+@media(max-aspect-ratio:13/10),(max-width:675px){
+ .stickerbtn{width:6.8rem;height:7.15rem;align-items:end;padding:0 0 .15rem;justify-content:center}
+ .stickerbtn .sticker{left:50%;translate:-50% 0;bottom:2.05rem}
+ .stickerbtn span{font-size:max(1.64rem,13px)}
+ .stickerbtn small{display:none}
+ .menu{left:var(--left);gap:2.23rem}
+ .chooser{gap:1rem}
+}
+@media(max-width:675px) and (min-aspect-ratio:92/100){
+ .deploy{width:32vw}
+ .brand{scale:.79}
+ .harbor{--left:max(1.36rem,env(safe-area-inset-left));--right:max(1.36rem,env(safe-area-inset-right))}
+ .order-tag{display:none}
+ .chooser{gap:.6rem}
+ .crew-swap{width:34px}
+ .identity b{font-size:2rem}
+ .identity small{padding:.22rem .6rem}
+ .identity span{display:none}
+ .conditions button{gap:.24em}
+ .conditions button svg{width:1em}
+ .loadout{width:23vw}
+ .loadout i{display:none}
+}
+@media(max-width:555px) and (min-aspect-ratio:92/100){
+ .launch{font-size:2.2rem}
+ .launch svg:first-child,.maplabel small span,.conditions button svg,.order-tag,.ticket-stars{display:none}
+ .loadout small{display:none}
+ .tools .round{width:31px;height:31px}
+ .tools .wealth{position:absolute;right:0;top:calc(100% + 1.3rem);margin:0}
+ .identity b{font-size:1.75rem}
+ .crew-swap{width:30px}
+ .maplabel>b{font-size:1.7rem}
+}
+/* Portrait uses the full width for one route strip, above the weapon and launch. */
+@media(max-aspect-ratio:92/100){
+ .harbor{
+  --top:max(1.9rem,env(safe-area-inset-top));--bottom:max(1.9rem,env(safe-area-inset-bottom));
+  --action:min(7.36rem,8vh);--strip:min(10.6rem,12.8vh);--gap:min(1.65rem,1.56vh);
+ }
+ .brand{scale:.82}
+ .tools{gap:.65rem}
+ .tools .round{width:clamp(32px,9vw,4.15rem);height:clamp(32px,9vw,4.15rem);font-size:max(1.75rem,15px)}
+ .tools .wealth{position:absolute;right:0;top:calc(100% + 1.3rem);margin:0;height:3.65rem}
+ .menu{top:38%;gap:2.7rem}
+ .stickerbtn{width:6.2rem;height:6.7rem}
+ .stickerbtn .sticker{width:5.65rem}
+ .chooser{bottom:calc(var(--bottom) + var(--action) + var(--strip) + 2 * var(--gap) + 1rem);gap:2.3rem}
+ .crew-swap{width:min(6.16rem,7.6vh)}
+ .identity b{font-size:2.5rem}
+ .identity small{font-size:max(1.32rem,11px)}
+ .loadout{height:var(--action);width:37vw}
+ .loadout .gunart{width:auto;height:76%;max-width:90%;bottom:42%;left:50%;translate:-50% 0}
+ .deploy{left:var(--left);width:auto;align-items:end;gap:var(--gap);transform:none}
+ .ticket{display:grid;grid-template-columns:44% 56%;height:var(--strip);grid-template-rows:1fr 1fr}
+ .destination{grid-row:span 2;height:auto;border-radius:.96rem 0 0 .96rem;padding:0 .95rem}
+ .destination .mapart{width:max(100%,32rem);left:auto;right:-14%}
+ .maplabel{align-self:start;padding-top:.88rem}
+ .maplabel>b{font-size:2.03rem}
+ .maplabel small{margin-top:.4rem}
+ .map-edit{right:.6rem;bottom:.45rem;padding:.23rem .2rem .23rem .59rem}
+ .ticket-stars{top:auto;left:.73rem;right:auto;bottom:.45rem}
+ .conditions{gap:.24rem;padding:.4rem}
+ .conditions button{min-height:0;height:100%;gap:.26em}
+ .dispatch-order{height:100%;padding:0 .71rem;gap:.44rem}
+ .order-tag{font-size:0;border:0;padding:0}
+ .order-tag svg{width:1.83rem;height:1.83rem}
+ .launch{width:57%;font-size:2.49rem;height:var(--action);gap:.55rem;transform:skew(-3deg)}
+}
+@media(max-width:375px) and (orientation:portrait),(max-height:610px) and (orientation:portrait){
+ .brand{scale:.68}
+ .harbor{--left:1.25rem;--right:1.25rem;--top:max(1.48rem,env(safe-area-inset-top))}
+ .menu{gap:1.65rem}
+ .stickerbtn{width:5.45rem;height:6rem}
+ .stickerbtn .sticker{width:5rem}
+ .loadout i,.order-tag,.maplabel small span,.conditions button svg{display:none}
+ .loadout{padding-bottom:.3rem}
+ .loadout .gunart{bottom:45%}
+ .launch{font-size:2.05rem}
+ .maplabel>b{font-size:1.78rem}
+ .chooser{gap:1.8rem}
+ .identity b{font-size:2.1rem}
+}

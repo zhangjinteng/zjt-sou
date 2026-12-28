@@ -157,7 +157,7 @@ export class View{
  constructor(canvas,overlay,profile){
    this.r=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
    this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap
-   this.lobby=new T.Scene();this.home=makeLobby(this.lobby);lights(this.lobby)
+   this.lobby=new T.Scene();this.home=makeLobby(this.lobby,lights(this.lobby))
    this.cam=new T.PerspectiveCamera(36,1,.05,180)
    this.profile=profile;this.angle=.28;this.t=0
    this.overlay=overlay;this.ctx=overlay.getContext('2d')
@@ -176,9 +176,12 @@ export class View{
    this.r.setPixelRatio(px);this.r.setSize(w,h,false)
    this.cam.aspect=w/h;this.cam.fov=this.run?(w/h<.85?58:47):36;this.cam.updateProjectionMatrix()
    if(!this.run){
-     const portrait=w/h<.92
-     this.cam.position.set(0,1.4,portrait?Math.max(6.3,3.64*h/w):5)
-     this.cam.lookAt(0,portrait?.8:1.03,0)
+     // Leave the lower third for the two-row departure controls on portrait screens.
+     const portrait=w/h<=.92
+     const distance=portrait?Math.max(7.75,3.78*h/w):Math.max(5,5.95*h/w)
+     const focus=portrait?clamp(.55+(h/w-1.45)*.36,.55,.8):1.03
+     this.cam.position.set(0,1.4,distance)
+     this.cam.lookAt(0,focus,0)
    }
    const scale=Math.min(1.6,devicePixelRatio)
    this.overlay.width=w*scale;this.overlay.height=h*scale;this.ctx.setTransform(scale,0,0,scale,0,0)
@@ -304,7 +307,7 @@ export class View{
    this.t+=dt
    if(!this.run){
      const t=this.t
-     this.home.update(t);this.star.root.rotation.y=this.angle
+     this.home.update(t,this.profile.mode);this.star.root.rotation.y=this.angle
      this.star.root.position.y=Math.sin(Math.min(1,(t-this.since)*3)*Math.PI)*.065
      this.star.animate(t);this.r.render(this.lobby,this.cam);return
    }

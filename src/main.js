@@ -1,6 +1,7 @@
-import {Raid,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
+import {Raid,modes,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
 import {I,coin} from './art.js'
-import {dialog,lobby,btn,icon,worth,updatePlan,routePanel} from './panels.js'
+import {lobby} from './lobby-ui.js'
+import {dialog,btn,icon,worth,updatePlan,routePanel} from './panels.js'
 import {claimDaily} from './daily.js'
 import {navigate,updateNavigation} from './navigation.js'
 import {pinAt} from './route.js'
@@ -13,6 +14,7 @@ import {createTouchInput} from './touch-input.js'
 import {createControls} from './input.js'
 import {createNotifications} from './notifications.js'
 import {isFullscreen,toggleFullscreen} from './fullscreen.js'
+import {showLoading} from './loading.js'
 
 const $=id=>document.getElementById(id)
 const game=$('game'),ui=$('ui'),panel=$('dialog'),world=$('world'),overlay=document.createElement('canvas')
@@ -25,7 +27,7 @@ try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const sound=id=>{if(s.sound)audio.play(id,s.weapon)}
 if(matchMedia('(pointer:coarse)').matches||new URLSearchParams(location.search).get('touch')==='1')document.body.classList.add('touch')
-let view,run,modal='',drag,mouse,last=0,radarTime=-1,ready=false
+let view,run,modal='',drag,mouse,last=0,radarTime=-1,ready=false,started=false
 const controls=createControls(),{pressed,input,held}=controls
 let stick=null,trigger=false,shooter=null
 const touch=createTouchInput({
@@ -85,8 +87,10 @@ function syncFullscreen(){
 document.addEventListener('fullscreenchange',syncFullscreen)
 document.addEventListener('webkitfullscreenchange',syncFullscreen)
 function renderLobby(){
+ const previous=document.activeElement?.dataset.do
  ui.innerHTML=lobby(s)
  syncFullscreen()
+ if(previous)ui.querySelector('[data-do="'+previous+'"]')?.focus({preventScroll:true})
 }
 function home(){
  if(run)view.homeAgain()
@@ -199,12 +203,16 @@ function doAction(action){
    show();message('已选用'+mapFor(arg).name);break
  case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
  case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break
+ case 'difficulty':
+   if(!modes[i]||s.mode===i)return
+   s.mode=i
+   break
  case 'confirmplan':
    s.mapId=panel.querySelector('[name="mapId"]:checked').value
    s.mode=Number(panel.querySelector('[name="mode"]:checked').value)
    show();break
  case 'next':case 'prev':case 'member':
-   s.hero=id==='member'?i:(s.hero+(id==='next'?1:2))%heroes.length
+   s.hero=id==='member'?i:(s.hero+(id==='next'?1:heroes.length-1))%heroes.length
    sound('hero');view.select();show();break
  case 'sell':if(s.stock[i]>0){s.stock[i]--;s.coins+=loot[i].price;sound('buy')}break
  case 'sellall':s.coins+=worth(s);s.stock.fill(0);sound('buy');message('全部物资已出售');break
@@ -223,6 +231,7 @@ function doAction(action){
 }
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('pointerdown',e=>{
+ if(!started)return
  audio.unlock()
  if(e.pointerType==='touch'&&!document.body.classList.contains('touch')){
    document.body.classList.add('touch');view.navLayout=null
@@ -255,6 +264,7 @@ document.addEventListener('click',e=>{
  else if(e.target.classList.contains('shade')&&modal!=='end')dismiss()
 })
 document.addEventListener('keydown',e=>{
+ if(!started)return
  if(e.altKey||e.ctrlKey||e.metaKey)return
  const k=e.code
  if((ready&&!modal&&['Space','Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))||modal==='bag'&&k==='Tab')e.preventDefault()
@@ -280,6 +290,7 @@ function suspend(){clearInput();if(ready&&!modal)show('pause')}
 window.addEventListener('blur',suspend)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
 window.addEventListener('resize',()=>{
+ if(!view)return
  view.resize();view.render(0)
  if(modal==='map')radar($('bigmap'),run,view.island.terrain,true)
 })
@@ -308,10 +319,9 @@ function tick(time){
  }
  view.render(dt)
 }
-try{
- view=new View(world,overlay,s)
- home();requestAnimationFrame(tick)
-}catch(e){
- console.error(e)
- ui.innerHTML='<div class="loading">无法启动 3D 场景，请使用支持 WebGL 2 的浏览器并开启硬件加速。</div>'
-}
+showLoading(()=>{view=new View(world,overlay,s)},home,()=>view.render(0)).then(ok=>{
+ if(!ok)return
+ started=true
+ last=sampling=performance.now()
+ requestAnimationFrame(tick)
+})

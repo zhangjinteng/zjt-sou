@@ -1,35 +1,11 @@
-import {skills,heroes,guns,modes,loot,contracts,upgrades,bonus,cost,money,clock} from './game.js'
-import {I,logo,badges,gunArt,mapArt} from './art.js'
-import {btn,price} from './widgets.js'
+import {skills,heroes,guns,modes,loot,upgrades,bonus,cost,money,clock} from './game.js'
+import {I,badges,gunArt,mapArt} from './art.js'
+import {btn,price,weather,icon} from './widgets.js'
 import {maps,mapFor} from './maps.js'
 import {mission,progress,scanSeconds} from './operations.js'
-import {dailyTasks} from './daily.js'
 import {taskBoard} from './task-board.js'
 
-export {btn,price}
-export const icon=(cmd,id,text,cl='')=>btn(cmd,I(id),'round '+cl,text)
-const weather=i=>I(['Sun','Sunset','MoonStar'][i])
-export function lobby(s){
- const h=heroes[s.hero],gun=guns[s.weapon],m=modes[s.mode],map=mapFor(s.mapId)
- const ready=contracts.filter((c,i)=>s[c[2]]>=c[3]&&!s.claimed.includes(i)).length+
-   dailyTasks(s).filter(t=>!t.claimed&&t.progress>=t.goal).length
- return `<div class="brand" aria-label="尾巴行动">${logo}
- <div class="wordmark"><h1>尾巴<span>行动</span></h1><div class="sublogo"><b></b>TAIL OPS<b></b></div></div></div>
- <div class="tools">${btn('store',price(s.coins)+'<b>'+I('Plus')+'</b>','wealth','仓库与金币')}
- ${icon('guide','CircleHelp','玩法指南')}${icon('sound',s.sound?'Volume2':'VolumeX',s.sound?'关闭音效':'开启音效')}${icon('settings','Settings','设置')}${btn('fullscreen','','round')}</div>
- <nav class="menu">${['仓库','整备','任务'].map((n,i)=>{
- const id=['store','gear','tasks'][i]
- return btn(id,badges[id]+'<span>'+n+'</span>'+(i===2&&ready?'<i>'+ready+'</i>':''),'stickerbtn',n)
- }).join('')}</nav>
- ${btn('gear',gunArt(s.weapon)+'<b>'+gun.name+'<small>'+gun.type+'</small></b><i>'+I('RefreshCw')+'</i>','loadout','更换武器')}
- <div class="chooser">${icon('prev','ChevronLeft','上一位队员')}
- ${btn('hero','<b>'+h.name+'</b><small>'+I(['Zap','Send','Shield'][s.hero])+h.skill+' · '+h.hint+'</small>','identity','队员特长')}
- ${icon('next','ChevronRight','下一位队员')}</div>
- <section class="deploy">
- ${btn('mode',mapArt(s.mode,map.id)+'<div class="maplabel"><b>'+I('MapPin')+map.name+'</b><div><strong class="level d'+s.mode+'">'+m.level+'</strong>'+weather(s.mode)+m.sky+'</div></div><span>换图'+I('ChevronRight')+'</span>','destination','选择战场')}
- ${btn('start',I('Crosshair')+'开始行动'+I('ChevronsRight'),'launch','开始行动')}
- </section>`
-}
+export {btn,price,icon}
 export function tile(item,count=0,action=''){
  const body=I(item.icon)+'<b>'+item.name+'</b>'+price(item.price)+(count?'<sup>×'+count+'</sup>':'')
  return action?btn(action,body,'item tier'+item.tier,'出售一件'+item.name):'<div class="item tier'+item.tier+'">'+body+'</div>'

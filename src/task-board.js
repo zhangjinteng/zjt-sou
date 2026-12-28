@@ -67,14 +67,19 @@ function journey(s) {
   }).join('')
 }
 
-export function taskBoard(id, s) {
+export function taskGroups(s) {
   const daily = dailyTasks(s)
   const career = contracts.map(([title, desc, key, goal, reward, icon], i) =>
     ({id:i, title, desc, progress:s[key], goal, reward, icon, claimed:s.claimed.includes(i)}))
+  return {daily, career, dailyReady:daily.filter(ready).length, careerReady:career.filter(ready).length}
+}
+
+export function taskBoard(id, s) {
+  const {daily, career, dailyReady, careerReady} = taskGroups(s)
   const tabs = [
-    ['tasks', 'Clock3', '每日任务', daily.filter(ready).length],
+    ['tasks', 'Clock3', '每日任务', dailyReady],
     ['journey', 'Map', '战场委托', 0],
-    ['career', 'Medal', '成长任务', career.filter(ready).length]
+    ['career', 'Medal', '成长任务', careerReady]
   ]
   const nav = tabs.map(([cmd, icon, name, count]) =>
     btn(cmd, I(icon) + name + (count ? `<strong>${count}</strong>` : ''), id === cmd ? 'current' : '',

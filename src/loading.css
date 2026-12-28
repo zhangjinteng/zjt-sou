@@ -1,0 +1,31 @@
+#boot{position:fixed;inset:0;z-index:10;overflow:hidden;background:linear-gradient(#189fe9,#39c4fa 44%);color:var(--ink)}
+#boot .mapart{position:absolute;bottom:0;right:0;width:max(100%,min(170vw,142vh));height:auto}
+.boot-clouds{position:absolute;top:5vh;left:0;width:100%;opacity:.78}
+.boot-center{position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);width:min(80vw,65vh,560px);text-align:center}
+.boot-brand{display:flex;align-items:center;justify-content:center;transform:skew(-6deg) rotate(-4deg);filter:drop-shadow(0 .07em 0 #142639);color:white;font-size:min(11vw,9vh,76px);margin-bottom:.74em}
+.boot-brand .emblem{width:1.75em;margin-right:.06em}
+.boot-brand h1{font-size:1em;-webkit-text-stroke:.164em var(--ink);white-space:nowrap;text-shadow:.024em .067em #bedbec,.018em .096em var(--ink)}
+.boot-brand h1 span{text-shadow:.024em .067em #ff9422,.018em .096em var(--ink)}
+.boot-brand .sublogo{font-size:.25em;height:1.62em;gap:.6em;padding:.24em .84em 0;margin-top:.14em}
+.boot-brand .sublogo b{width:2.7em;height:.48em;background:repeating-linear-gradient(90deg,#ffbf23 0 .45em,transparent .45em .68em)}
+#boot-track{height:clamp(21px,3.7vh,34px);padding:4px;background:#112e47;box-shadow:inset 0 -2px #061b30,0 2px #ffffff8c;border-radius:3em;overflow:hidden}
+#boot-track i{display:block;width:0;height:100%;border-radius:3em;background:repeating-linear-gradient(-45deg,transparent 0 9px,#ffffff40 9px 14.142px),linear-gradient(#ffe85d,#ffb51a);box-shadow:inset 0 2px #fff297,inset 0 -3px #ee8a19}
+#boot-track:not([aria-valuenow]) i{width:34%;animation:boot-scan 1.1s ease-in-out infinite alternate}
+#boot-track[aria-valuenow] i{animation:boot-stripes .5s linear infinite}
+@keyframes boot-scan{to{transform:translateX(194%)}}
+@keyframes boot-stripes{to{background-position:20px 0,0 0}}
+.boot-info{display:flex;align-items:center;justify-content:space-between;gap:.7em;margin:.64em .35em 0;font-size:clamp(14px,min(2.45vh,3.9vw),21px);font-weight:900;text-shadow:0 1px #ffffff8c}
+#boot-value{font:950 1.18em/1.1 system-ui;font-variant-numeric:tabular-nums}
+#boot-retry{margin-top:.7em;min-height:42px;font-size:clamp(14px,2.3vh,19px)}
+#boot-track[hidden]+.boot-info{justify-content:center;line-height:1.55}
+@media(min-aspect-ratio:3/2){
+ #boot .mapart{top:44%;bottom:auto;min-width:165vh}
+ .boot-center{top:31%}
+}
+@media(max-aspect-ratio:3/4){
+ .boot-center{top:41%}
+ .boot-clouds{top:13vh;width:140%;left:-20%}
+}
+@media(prefers-reduced-motion:reduce){
+ #boot #boot-track i{animation:none}
+}
