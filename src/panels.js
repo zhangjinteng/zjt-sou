@@ -11,7 +11,7 @@ export function lobby(s){
  return `<div class="brand" aria-label="尾巴行动">${logo}
  <div class="wordmark"><h1>尾巴<span>行动</span></h1><div class="sublogo"><b></b>TAIL OPS<b></b></div></div></div>
  <div class="tools">${btn('store',price(s.coins)+'<b>'+I('Plus')+'</b>','wealth','仓库与金币')}
- ${icon('guide','CircleHelp','玩法指南')}${icon('sound',s.sound?'Volume2':'VolumeX',s.sound?'关闭音效':'开启音效')}${icon('settings','Settings','设置')}</div>
+ ${icon('guide','CircleHelp','玩法指南')}${icon('sound',s.sound?'Volume2':'VolumeX',s.sound?'关闭音效':'开启音效')}${icon('settings','Settings','设置')}${btn('fullscreen','','round')}</div>
  <nav class="menu">${['仓库','整备','任务'].map((n,i)=>{
  const id=['store','gear','tasks'][i]
  return btn(id,badges[id]+'<span>'+n+'</span>'+(i===2&&ready?'<i>'+ready+'</i>':''),'stickerbtn',n)

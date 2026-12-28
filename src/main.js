@@ -8,6 +8,7 @@ import {touchIcon as T} from './touch-icons.js'
 import {createTouchInput} from './touch-input.js'
 import {createControls} from './input.js'
 import {createNotifications} from './notifications.js'
+import {isFullscreen,toggleFullscreen} from './fullscreen.js'
 
 const $=id=>document.getElementById(id)
 const game=$('game'),ui=$('ui'),panel=$('dialog'),world=$('world'),overlay=document.createElement('canvas')
@@ -52,9 +53,23 @@ function show(id=''){
 function dismiss(){
  show(run&&['guide','settings','leave'].includes(modal)?'pause':'')
 }
+function syncFullscreen(){
+ const button=ui.querySelector('[data-do="fullscreen"]')
+ if(!button)return
+ const active=isFullscreen(document)
+ button.title=active?'退出全屏':'进入全屏'
+ button.setAttribute('aria-label',button.title)
+ button.innerHTML=I(active?'Minimize':'Maximize')
+}
+document.addEventListener('fullscreenchange',syncFullscreen)
+document.addEventListener('webkitfullscreenchange',syncFullscreen)
+function renderLobby(){
+ ui.innerHTML=lobby(s)
+ syncFullscreen()
+}
 function home(){
  if(run)view.homeAgain()
- run=null;ready=false;show();clearMessages();game.className='';ui.innerHTML=lobby(s)
+ run=null;ready=false;show();clearMessages();game.className='';renderLobby()
 }
 function event(id,data){
  view.event(id,data)
@@ -131,6 +146,7 @@ function doAction(action){
  const [id,arg]=action.split(':'),i=Number(arg)
  if(id==='start')return start()
  if(id==='home')return home()
+ if(id==='fullscreen')return toggleFullscreen(document,message)
  if(id==='close')return dismiss()
  if(id==='quit')return run.finish('放弃')
  if(['hero','gear','store','tasks','guide','settings','mode','map','pause','bag','leave'].includes(id))return show(id)
@@ -159,7 +175,7 @@ function doAction(action){
      s.coins+=c[4];s.claimed.push(i);sound('buy');message('已领取 '+money(c[4])+' 金币')
    }break}
  }
- persist();if(!run)ui.innerHTML=lobby(s)
+ persist();if(!run)renderLobby()
  if(modal)show(modal)
 }
 document.addEventListener('contextmenu',e=>e.preventDefault())
