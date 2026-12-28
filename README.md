@@ -58,10 +58,20 @@ npm run build
 npm start
 ```
 
-打开 [本机预览](http://127.0.0.1:18769/)。修改源码后重新执行 `npm run build` 并刷新。发布前将构建生成的 `index.html` 和源码一起提交。服务器从 Git 拉取指定提交，仅将其中的 `index.html` 发布到站点根目录。文件尾部附第三方库许可文本。
+打开 [本机预览](http://127.0.0.1:18769/)。修改源码后重新执行 `npm run build` 并刷新。生成的 `index.html` 可供离线使用，文件尾部附第三方库许可文本。线上版本由 GitHub 从源码重新构建。
 
 - `src/game.js` 和 `src/drop.js` 实现战斗、寻路、搜集、撤离、空投与结算。
 - `src/lobby.js`、`src/island.js`、`src/operators.js` 和 `src/render.js` 负责 Three.js 程序化建模、动画和特效。
 - `src/main.js`、`src/input.js`、`src/panels.js`、`src/art.js`、`src/main.css`、`src/radar.js` 和 `src/sound.js` 负责交互、绘制、音效与存档。
 - `src/touch.css`、`src/touch-icons.js` 和 `src/touch-input.js` 负责触屏布局、图标和多指操作。
 - `test/` 包含基于实际岛屿地图的导航、战斗、搜箱、空投及结算测试。
+
+## 自动发布到 [sou.irun.top](https://sou.irun.top/)
+
+将源码推送或合并到 `main` 即触发[发布工作流](https://github.com/zhangjinteng/zjt-sou/actions/workflows/deploy.yml)。无需提交本地构建产物，禁止从本机向服务器上传文件。
+
+1. GitHub Actions 安装锁定的依赖，运行测试并重新构建游戏。通过检查后，将带有源码提交号的 `index.html` 和校验文件 `index.sha256` 一起推送到专用分支 `sou-live`。请勿手动修改该分支。
+2. 宝塔任务以 `www` 用户每分钟通过 Git 拉取一次。只有页面对应当前 `main` 且 SHA-256 校验通过，服务器才原子替换首页。构建或拉取失败时保留现有版本，下次定时任务会再次检查。
+3. 工作流通过 HTTPS 下载线上首页并逐字节比对。若验证超时，可查看宝塔计划任务「sou.irun.top - GitHub main 自动发布」的日志。需要回滚时，在 `main` 上撤销相应提交并推送。
+
+服务器使用单独安装的 `/www/sou-deploy/sync-sou.sh`。维护该脚本时，需在服务器端从已审核的 Git 提交提取 [deploy/sync-sou.sh](deploy/sync-sou.sh) 并核对校验值。日常发布只替换游戏首页，不自动执行仓库中的脚本。
