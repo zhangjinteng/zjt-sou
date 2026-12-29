@@ -22,10 +22,8 @@ export const snow={
   {x:25,z:22,name:'救援坪',posts:[[18,22],[25,15],[29,27],[22,29]],label:[25,26]}
  ],
  caches:[
-  [-23,26,false],[-15,15,false],[-4,12,false],[0,25,false],[10,23,false],
-  [15,15,false],[28,10,false],[20,4,false],[-25,8,false],[-28,-2,false],
-  [-14,-4,false],[-12,-15,true],[-23,-26,false],[-4,-27,true],[6,-17,false],
-  [19,-25,true],[28,-13,true],[15,-8,true],[4,2,true],[1,-7,false]
+  [-23,26,false],[-4,12,false],[10,23,false],[20,4,false],[-14,-4,false],
+  [-23,-26,false],[-4,-27,true],[19,-25,true],[15,-8,true],[1,-7,false]
  ],
  routes,paint,build
 }

@@ -226,10 +226,8 @@ export const mine={
    {x:-26,z:14,name:'西线货站',posts:[[-20,17],[-24,7],[-30,10],[-28,20]],label:[-25,18]}
  ],
  caches:[
-   [22,27,false],[12,18,false],[3,27,false],[4,13,false],[-6,22,false],[-17,17,false],
-   [-27,25,false],[-24,4,false],[-27,-10,false],[-23,-28,true],[-12,-20,true],
-   [-8,-11,true],[-13,-4,false],[-3,2,true],[7,-5,false],[12,7,false],[25,4,false],
-   [24,-15,true],[9,-21,false],[2,-24,true]
+   [12,18,false],[-6,22,false],[-17,17,false],[-24,4,false],[-12,-20,true],
+   [-3,2,true],[7,-5,false],[25,4,false],[24,-15,true],[9,-21,false]
  ],
  routes:[...tracks,...roads],paint,build
 }

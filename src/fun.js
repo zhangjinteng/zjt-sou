@@ -439,10 +439,10 @@ export const fun=[
     ['巧克力巷',-18,-1,-2,-2],['蛋糕广场',0,5,0,-7],['冰沙铺',22,8,2,1],
     ['甜甜圈道',-23,15,0,4],['奶油工坊',0,24,0,4]],
   exits:[{x:23,z:-24,name:'薄荷站',label:[23,-29]},{x:20,z:22,name:'布丁码头',label:[20,27]}],
-  caches:[[-28,5,false],[-16,14,false],[-24,26,false],[-9,21,false],[1,14,false],
-    [7,21,false],[15,17,false],[23,14,false],[25,-1,false],[15,-10,true],
-    [16,-26,true],[-1,-18,true],[-13,-21,false],[-23,-12,false],[-11,-1,true],
-    [-6,6,true],[7,2,true],[12,12,false],[0,-9,false],[-21,-27,false]],
+  caches:[
+    [-9,21,false],[7,21,false],[23,14,false],[25,-1,false],[16,-26,true],
+    [-1,-18,true],[-13,-21,false],[-23,-12,false],[7,2,true],[0,-9,false]
+  ],
   radar:['#a54968','#bf596b','#ffe498'],paint:icing,build:sweets
  },
  {
@@ -452,10 +452,10 @@ export const fun=[
     ['内城门',-5,-5,0,-1],['余烬沟',13,1,2,0],['焚风塔',-21,17,-1,3],
     ['外城门',1,14,1,3],['锻造营',22,23,0,5]],
   exits:[{x:-25,z:-2,name:'西城吊桥',label:[-25,2]},{x:15,z:-25,name:'北坡驿站',label:[15,-30]}],
-  caches:[[30,23,false],[21,17,false],[13,26,false],[5,17,false],[-6,25,false],
-    [-18,22,false],[-24,13,false],[-13,9,false],[7,10,false],[26,1,false],
-    [29,-13,true],[16,-16,true],[4,-16,true],[-6,-18,true],[-15,-20,true],
-    [-10,-5,true],[-16,-3,false],[5,-6,false],[-26,-14,false],[3,-28,false]],
+  caches:[
+    [5,17,false],[-6,25,false],[-24,13,false],[-13,9,false],[26,1,false],
+    [16,-16,true],[-6,-18,true],[-10,-5,true],[5,-6,false],[-26,-14,false]
+  ],
   radar:['#985557','#ae553d','#ffb245'],paint:caldera,build:fortress
  },
  {
@@ -465,10 +465,10 @@ export const fun=[
     ['浮标桥',1,2,0,4],['海风集市',21,5,2,-1],['橘帆村',-20,21,0,5],
     ['蓝顶街',16,24,2,4]],
   exits:[{x:-25,z:-24,name:'潮汐港',label:[-25,-29]},{x:24,z:-13,name:'东礁码头',label:[24,-18]}],
-  caches:[[23,26,false],[5,27,false],[-8,21,false],[-19,18,false],[-27,25,false],
-    [-15,9,false],[-22,2,true],[-14,-6,true],[-21,-13,true],[-9,-18,false],
-    [-6,-27,false],[0,-14,true],[8,-19,true],[24,-8,false],[14,-1,false],
-    [22,14,false],[9,17,false],[2,2,true],[-2,12,false],[14,-10,false]],
+  caches:[
+    [-8,21,false],[-19,18,false],[-15,9,false],[-21,-13,true],[-9,-18,false],
+    [8,-19,true],[24,-8,false],[14,-1,false],[22,14,false],[2,2,true]
+  ],
   radar:['#315e9e','#d25c75','#ffc989'],paint:lagoon,build:coralCity
  }
 ]

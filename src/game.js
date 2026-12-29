@@ -17,10 +17,12 @@ export const guns=[
  {name:'雷鼓',type:'霰弹枪',hint:'每次打出 8 枚弹丸',mag:7,dmg:19,rpm:110,pellets:8,spread:.23,range:10,load:1.65,price:1600},
  {name:'极光',type:'突击步枪',hint:'精准点射，远距离作战',mag:24,dmg:34,rpm:410,pellets:1,spread:.018,range:23,load:1.55,price:3800}
 ]
+// Threat 2 is the original night raid. Keep save slots, lighting and loot
+// keyed by mode, independently of the combat curve.
 export const modes=[
- {sky:'晴昼',level:'普通',dur:240,mult:1,count:16,sentries:2,high:.02,gold:.40,diamond:.05},
- {sky:'落日',level:'困难',dur:210,mult:1.6,count:23,sentries:3,high:.04,gold:.50,diamond:.08},
- {sky:'夜袭',level:'危险',dur:180,mult:2.3,count:29,sentries:4,high:.06,gold:.60,diamond:.11}
+ {sky:'晴昼',level:'普通',dur:180,mult:1,threat:2,count:29,sentries:4,reinforceEvery:23,high:.02,gold:.40,diamond:.05},
+ {sky:'落日',level:'困难',dur:165,mult:1.6,threat:3,count:35,sentries:4,reinforceEvery:20,high:.04,gold:.50,diamond:.08},
+ {sky:'夜袭',level:'危险',dur:150,mult:2.3,threat:4,count:41,sentries:4,reinforceEvery:17,high:.06,gold:.60,diamond:.11}
 ]
 export const loot=[
  ['工具钳',95,'Wrench'],['压缩饼干',120,'Cookie'],['锂电池',185,'BatteryCharging'],
@@ -116,7 +118,7 @@ export class Raid {
    }
   }
   for(let i=this.enemies.length;i<=this.spec.count;i++)this.addEnemy()
-  this.reinforce=23;this.nearest=this.boxes[0];this.targetExit=this.closestExit()
+  this.reinforce=this.spec.reinforceEvery;this.nearest=this.boxes[0];this.targetExit=this.closestExit()
  }
  closestExit(){return dist(this.p,this.exits[0])<dist(this.p,this.exits[1])?this.exits[0]:this.exits[1]}
  get value(){return this.bag.reduce((v,i)=>v+i.price,0)}
@@ -166,7 +168,7 @@ export class Raid {
   const minDistance=this.time?14:x==null?15:10
   const point=this.spot(x,z,a=>dist(a,this.p)>minDistance&&this.exits.every(e=>dist(e,a)>5)&&this.enemies.every(e=>e.dead||dist(e,a)>3))
   if(!point)return
-  const health=Math.round((boss?440:65+this.random()*25)*(1+this.mode*.28))
+  const health=Math.round((boss?440:65+this.random()*25)*(1+this.spec.threat*.28))
   const guard={...point,home:point,health,max:health,boss,angle:this.random()*6,phase:this.random()*10,fire:.75,move:0,flash:0,hit:0,alert:0,flank:0}
   this.enemies.push(guard)
   return guard
@@ -257,11 +259,11 @@ export class Raid {
     const off=enemy?((j-(count-1)/2)*.16+(this.random()-.5)*.085):
      (count===1?(this.random()-.5)*g.spread:((j+this.random())/count-.5)*g.spread*2)
     const dir=angle+off,dx=Math.sin(dir),dz=Math.cos(dir)
-    const speed=enemy?(boss?10.5:8.4)+this.mode*1.25:32
-    this.shots.push({x:a.x+dx*.45,z:a.z+dz*.45,dx,dz,speed,range:enemy?15:g.range,enemy,boss,damage:enemy?((boss?16:12)+3*this.mode):g.dmg})
+    const speed=enemy?(boss?10.5:8.4)+this.spec.threat*1.25:32
+    this.shots.push({x:a.x+dx*.45,z:a.z+dz*.45,dx,dz,speed,range:enemy?15:g.range,enemy,boss,damage:enemy?((boss?16:12)+3*this.spec.threat):g.dmg})
   }
   if(!enemy){a.ammo--;a.fire=60/g.rpm/(this.boosted?1.45:1);this.emit('fire')}
-  else{a.fire=(boss?1:1.15+this.random()*.32)-this.mode*.08;this.emit('enemy',a)}
+  else{a.fire=(boss?1:1.15+this.random()*.32)-this.spec.threat*.08;this.emit('enemy',a)}
  }
  hurt(a,b){
   if(b.enemy){
@@ -330,9 +332,9 @@ export class Raid {
    }
   }
   const theta=Math.atan2(tx-e.x,tz-e.z),engaged=e.alert&&visible
-  let dx=Math.sin(theta),dz=Math.cos(theta),speed=e.alert?(e.boss?2:2.38)+this.mode*.32:.87
+  let dx=Math.sin(theta),dz=Math.cos(theta),speed=e.alert?(e.boss?2:2.38)+this.spec.threat*.32:.87
   e.angle+=Math.atan2(Math.sin(theta-e.angle),Math.cos(theta-e.angle))*Math.min(1,dt*10)
-  if(engaged&&d<12+this.mode*.5){
+  if(engaged&&d<12+this.spec.threat*.5){
    e.fire-=dt
    if(e.fire<=0)this.fire(e,theta,true)
    if(e.flank){
@@ -376,7 +378,7 @@ export class Raid {
   if(Math.floor(this.time*4)!==Math.floor((this.time-dt)*4))this.repath()
   updateDrop(this,dt)
   if(this.time>this.reinforce){
-   this.reinforce+=23
+   this.reinforce+=this.spec.reinforceEvery
    if(this.enemies.filter(e=>!e.dead).length<this.spec.count+1)this.addEnemy()
   }
   for(const prop of ['hit','flash','fire','cd','cool','power'])p[prop]=Math.max(0,p[prop]-dt*(prop==='flash'?8:1))

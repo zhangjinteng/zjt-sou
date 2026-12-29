@@ -62,8 +62,13 @@ for(const map of maps){
      const first=run.boxes[0]
      assert.deepEqual([first.x,first.z],map.first)
      assert.ok(!first.rare && dist(first,run.p)<5 && run.visible(run.p,first))
-     assert.equal(run.boxes.length,map.caches.length+1)
-     assert.equal(run.boxes.filter(box=>box.rare).length,6)
+     assert.equal(map.caches.length,10)
+     assert.equal(run.boxes.length,11)
+     assert.equal(run.boxes.filter(box=>box.rare).length,3)
+     for(const [i,box] of run.boxes.entries()){
+       assert.ok(run.boxes.slice(i+1).every(other=>dist(box,other)>3.8))
+       assert.ok(run.exits.every(exit=>dist(box,exit)>3.5))
+     }
      assert.equal(run.exits.length,2)
      assert.equal(run.enemies.length,spec.count+1)
      for(const point of [...run.boxes,...run.exits,...run.enemies]){

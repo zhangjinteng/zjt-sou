@@ -12,10 +12,8 @@ export const airfield={
   {name:'东区登机口',x:25,z:15,label:[24,20]}
  ],
  caches:[
-  [-26,13,false],[-13,27,false],[-8,17,false],[0,24,false],[5,29,false],
-  [12,13,false],[20,26,false],[19,11,false],[26,5,false],[26,-8,false],
-  [22,-19,true],[9,-13,true],[15,-25,true],[1,-23,false],[-2,-8,true],
-  [0,0,true],[-8,-11,false],[-16,-24,true],[-25,-13,false],[-13,4,false]
+  [-26,13,false],[-8,17,false],[12,13,false],[20,26,false],[26,-8,false],
+  [9,-13,true],[1,-23,false],[0,0,true],[-16,-24,true],[-13,4,false]
  ],
  radar:['#45708a','#ce612f','#ffe388'],paint,build
 }

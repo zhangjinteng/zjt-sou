@@ -435,8 +435,8 @@ export const green=[
    zones:[['南参道',0,26,0,3],['绘马堂',-13,17,-2,0],['茶屋',15,16,0,2],['花纹庭',0,-3,0,0],['石灯院',21,-6,1,0],['祈福殿',0,-21,0,-5],['竹林',-19,-21,0,-3]],
    exits:[{x:-26,z:-14,name:'竹林小径',label:[-25,-10]},{x:26,z:9,name:'花见台',label:[26,13]}],
    caches:[
-     [-5,16,false],[16,26,false],[-18,26,false],[-11,9,false],[20,6,false],[-25,1,false],[27,-5,false],[-21,14,false],[5,8,false],[-10,1,false],
-     [14,-6,false],[20,-17,false],[-22,-15,false],[-27,-27,false],[-7,-13,true],[2,-15,true],[6,-19,true],[12,-26,true],[-14,-24,true],[2,0,true]
+     [16,26,false],[-11,9,false],[20,6,false],[-25,1,false],[-21,14,false],
+     [20,-17,false],[-22,-15,false],[-7,-13,true],[12,-26,true],[2,0,true]
    ],
    paint:shrineGround,build:shrineScene,radar:['#a73d2e','#cf5381','#ffd3e8']
  },
@@ -446,8 +446,8 @@ export const green=[
    zones:[['南果园',-24,22,1,2],['磨坊田',-19,4,-2,-2],['红仓库',-22,-18,0,1],['谷仓',-1,-10,0,1],['麦浪坡',0,4,0,0],['风车坊',15,-16,2,-6],['牧场',14,21,0,3]],
    exits:[{x:-16,z:-25,name:'北粮站',label:[-16,-29]},{x:24,z:16,name:'牧场门',label:[24,20]}],
    caches:[
-     [-18,15,false],[-11,23,false],[-4,18,false],[9,14,false],[27,9,false],[15,6,false],[-19,-1,false],[-28,-10,false],[-11,2,false],[5,5,false],
-     [23,26,false],[6,26,false],[-22,-12,false],[22,-6,false],[-13,-19,true],[4,-18,true],[10,-13,true],[17,-26,true],[23,-16,true],[5,-4,true]
+     [-11,23,false],[9,14,false],[-19,-1,false],[5,5,false],[23,26,false],
+     [-22,-12,false],[22,-6,false],[-13,-19,true],[23,-16,true],[5,-4,true]
    ],
    paint:farmGround,build:farmScene,radar:['#9d4732','#356637','#a7c95a']
  },
@@ -457,8 +457,8 @@ export const green=[
    zones:[['东石滩',24,14,0,3],['祭桥',1,15,0,1],['浮光洲',-9,21,2,4],['绿影池',-23,7,1,0],['玉龙坛',-13,-8,0,4],['古石阵',-20,-23,0,-2],['日晷台',16,-9,2,-1]],
    exits:[{x:-25,z:22,name:'南渡口',label:[-25,26]},{x:9,z:-26,name:'天梯',label:[9,-30]}],
    caches:[
-     [26,21,false],[14,19,false],[15,7,false],[24,0,false],[5,12,false],[-4,17,false],[-14,20,false],[-28,7,false],[-12,8,false],[-2,2,false],
-     [28,-11,false],[11,-17,false],[16,-19,false],[2,21,false],[-13,-1,true],[-18,-6,true],[-9,-7,true],[-3,-18,true],[-25,-10,true],[12,-9,true]
+     [14,19,false],[24,0,false],[5,12,false],[-14,20,false],[-28,7,false],
+     [-2,2,false],[16,-19,false],[-25,-10,true],[-3,-18,true],[12,-9,true]
    ],
    paint:ruinsGround,build:ruinsScene,radar:['#526b67','#267960','#81f2b3']
  }

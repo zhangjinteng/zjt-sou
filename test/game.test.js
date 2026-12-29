@@ -46,7 +46,7 @@ test('each difficulty generates reachable caches and guards outside the safe zon
       const raid = new Raid({...fresh(),mode}, island.blocks, seed)
       assert.equal(raid.enemies.length, spec.count + 1)
       assert.equal(raid.enemies.filter(e => e.boss).length, 1)
-      assert.ok(raid.boxes.length >= 20)
+      assert.equal(raid.boxes.length,11)
       assert.ok(dist(raid.p, raid.boxes[0]) < 5)
       for (const point of [...raid.exits,...raid.boxes,...raid.enemies]) {
         assert.ok(raid.clear(point.x, point.z, .62))
@@ -261,7 +261,8 @@ test('defeating the captain awards the crown only after collecting and extractin
   run.addEnemy(0,9,true)
   const captain = run.enemies[0]
   captain.z=18
-  simulate(run,3.5,{assist:true})
+  // At 686 HP the captain now takes more than one starter magazine.
+  simulate(run,6,{assist:true})
   assert.equal(run.elite,1)
   const drop = run.boxes.at(-1)
   assert.ok(drop.boss && drop.drop)
@@ -342,7 +343,7 @@ test('sentries cover both exits before approach, warn once and stay dead after c
       const count = run.enemies.length
       for (const exit of run.exits) {
         const guards = run.enemies.filter(e=>e.post===exit)
-        assert.equal(guards.length,2+mode)
+        assert.equal(guards.length,4)
         assert.ok(guards.every(e=>dist(e.home,exit)>5 && dist(e.home,exit)<8 && !e.alert))
         assert.ok(guards.some(e=>e.flank===-1) && guards.some(e=>e.flank===1))
         const approach = () => {

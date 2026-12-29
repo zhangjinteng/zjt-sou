@@ -20,10 +20,8 @@ const port={
   {x:26,z:18,name:'东南停机坪',posts:[[20,15],[29,23],[23,11],[30.8,16]],label:[24.1,22.5]}
  ],
  caches:[
-  [-6,24,false],[11,21,false],[19,25,false],[26,8,false],[1,11,false],
-  [-10,8,false],[7,0,false],[-22,13,false],[-23,25,false],[-11,-7,false],
-  [-26,-12,false],[21,-5,false],[25,-22,true],[-15,-22,true],[-4,-23,true],
-  [2,-15,true],[13,-13,true],[-21,-2,false],[10,9,false],[1,0,true]
+  [26,8,false],[1,11,false],[7,0,false],[-22,13,false],[-11,-7,false],
+  [-26,-12,false],[25,-22,true],[-15,-22,true],[2,-15,true],[10,9,false]
  ]
 }
 

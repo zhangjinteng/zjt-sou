@@ -35,7 +35,8 @@ function play(run){
 for(const map of maps){
  test(map.name+' has a clear site, a playable commission and a single payout',()=>{
    const {blocks}=makeIsland(new Scene(),map)
-   const save={...fresh(),mapId:map.id,hero:2}
+   // Take the same unlocked rifle and upgraded vest into every commission.
+   const save={...fresh(),mapId:map.id,hero:2,weapon:2,unlocked:[0,2],armor:4}
    for(const [mode,spec] of modes.entries()){
      const run=new Raid({...save,mode},blocks,106)
      const {site,reward}=run.operation

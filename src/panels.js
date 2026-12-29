@@ -27,9 +27,9 @@ function stats(arr){
  return '<div class="stats">'+arr.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
 }
 const guide=`<div class="steps">
- <div>${I('PackageOpen')}<b>搜物资</b><small>靠近发光箱按 E。背包满了会优先保留高价物资。</small></div>
+ <div>${I('PackageOpen')}<b>搜物资</b><small>每图 11 箱，含 3 个金箱。靠近按 E，满包时优先保留高价物资。</small></div>
  <div>${I('Crosshair')}<b>打守卫</b><small>按住 F 自动射击。守卫会呼叫同伴包抄，注意两侧。</small></div>
- <div>${I('LogOut')}<b>带货撤离</b><small>小心驻守小队，在绿圈内坚持 3 秒。倒地或超时会丢失物资。</small></div>
+ <div>${I('LogOut')}<b>带货撤离</b><small>每个出口有 4 名守卫。在绿圈内坚持 3 秒，倒地或超时会丢失物资。</small></div>
  </div>
  <div class="bindings">${[['WASD','移动'],['鼠标左键','瞄准射击'],['空格','翻滚避伤'],['R','换弹'],['Q','急救'],['M','战术地图'],['Tab','背包'],['Esc','暂停'],['C','主动技能'],['E','搜箱拾取'],['F','自动射击'],['方向键','移动']].map(([key,txt])=>'<div><kbd>'+key+'</kbd>'+txt+'</div>').join('')}</div>
  <p>在青色圈内停留 1.5 秒激活委托。按 M 或点小地图查看目标，点地图可自定路线。委托可跳过，任一绿圈都能带货撤离。</p>

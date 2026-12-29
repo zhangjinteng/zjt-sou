@@ -14,10 +14,8 @@ export const tech=[
   ],
   exits:[{x:-24,z:-19,name:'西站',label:[-25,-24]},{x:25,z:10,name:'东天桥',label:[26,15]}],
   caches:[
-   [8,25,false],[-13,27,false],[-23,24,false],[-21,14,false],[13,14,false],
-   [22,22,false],[27,0,false],[9,3,false],[4,9,false],[-8,8,false],
-   [-22,5,false],[-29,-7,false],[22,-14,false],[10,-27,false],[-2,-10,true],
-   [4,-3,true],[-14,-14,true],[-17,-24,true],[0,-24,true],[14,-12,true]
+   [-13,27,false],[-21,14,false],[22,22,false],[4,9,false],[-22,5,false],
+   [22,-14,false],[10,-27,false],[4,-3,true],[-17,-24,true],[14,-12,true]
   ],
   paint:paintCity,build:city,radar:['#964572','#008199','#66f3ff']
  },
@@ -31,10 +29,8 @@ export const tech=[
   ],
   exits:[{x:0,z:-26,name:'北接驳站',label:[-7,-30]},{x:25,z:18,name:'回收舱',label:[25,23]}],
   caches:[
-   [-24,24,false],[-14,19,false],[-4,26,false],[13,27,false],[18,15,false],
-   [-28,2,false],[-15,7,false],[-19,-7,false],[-25,-22,false],[-10,-27,false],
-   [8,-29,false],[24,-18,false],[16,-14,false],[25,2,false],[-7,-6,true],
-   [0,8,true],[8,5,true],[6,-11,true],[-12,-17,true],[21,-1,true]
+   [-14,19,false],[13,27,false],[18,15,false],[-19,-7,false],[-25,-22,false],
+   [-10,-27,false],[16,-14,false],[0,8,true],[6,-11,true],[21,-1,true]
   ],
   paint:paintMoon,build:moon,radar:['#56508b','#9a532a','#ffc559']
  },
@@ -48,10 +44,8 @@ export const tech=[
   ],
   exits:[{x:-25,z:20,name:'西山口',label:[-25,25]},{x:7,z:-25,name:'北岗亭',label:[6,-30]}],
   caches:[
-   [23,11,false],[26,-1,false],[13,23,false],[1,17,false],[-12,23,false],
-   [-18,13,false],[-22,3,false],[-6,7,false],[7,10,false],[2,3,false],
-   [15,-8,false],[27,-21,false],[-14,-25,false],[-29,-10,false],[-19,-8,true],
-   [-10,-4,true],[-8,-14,true],[1,-17,true],[10,-18,true],[-26,-21,true]
+   [26,-1,false],[13,23,false],[-12,23,false],[-18,13,false],[2,3,false],
+   [27,-21,false],[-29,-10,false],[-10,-4,true],[10,-18,true],[-26,-21,true]
   ],
   paint:paintWind,build:wind,radar:['#2a6486','#32755b','#ebd337']
  }
