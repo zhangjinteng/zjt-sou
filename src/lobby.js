@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Tidewatch outpost. All scenery is built once and batched by how it moves.
 // The stage is at the origin, the bay opens away from the camera towards -Z.
-export function makeLobby(scene,{sun,hemi}){
+export function makeLobby(scene,{sun,hemi},initialMode=0){
   const root=new T.Group();
   root.name='潮汐前哨';
   scene.add(root);
@@ -603,50 +603,70 @@ export function makeLobby(scene,{sun,hemi}){
     triangle(left,right,[x,y+r*1.55,-69],0xfff7ce);
     triangle(left,right,[x,y-r*1.55,-69],0xdaefff);
   }
-  const stars=batch('海上星空',flat);
+  const stars=batch('海上星空',flat.clone());
+  stars.material.transparent=true;
+  stars.material.forceSinglePass=true;
   cyl(lx,4.81,lz,.426,.76,0xfffbb1);
   for(const [x,z,s] of [[-8.54,-20.49,1],[-5.26,-21.08,.72]]){
     box(x+.27*s,.911*s,z+.612*s,.317*s,.327*s,.018*s,0xffd355);
   }
   for(const x of [-4.12,-2.76,-1.31,1.31,2.76,4.12])cyl(x,.612,-3.239,.042,.06,0xff9034);
   for(let j=0;j<10;j++)box(4+j*1.07,.06,-15.42,.2,.06,.06,0xffed91);
-  const lights=batch('引航灯',flat);
+  const lights=batch('引航灯',flat.clone());
+  lights.material.transparent=true;
+  const glow={value:0};
   const halo=new T.Mesh(new T.PlaneGeometry(4.5,4.5),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:clock},
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:clock,glow},
     vertexShader:`varying vec2 a;void main(){a=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`
       varying vec2 a;
-      uniform float time;
+      uniform float time,glow;
       void main(){
         float pulse=.66+.34*cos(time*2.);
         float intensity=pow(max(0.,1.-length(a)),3.);
-        gl_FragColor=vec4(1.,.56,.11,pulse*intensity);
+        gl_FragColor=vec4(1.,.56,.11,pulse*intensity*glow);
         #include <colorspace_fragment>
       }`
   }));
-  halo.position.set(lx+.15,4.74,lz+.61);root.add(halo);
+  halo.position.set(lx+.15,4.74,lz+.61);halo.renderOrder=1;root.add(halo);
 
-  // Retint the harbour separately from the operator's soft key light.
-  let period;
-  function setPeriod(i){
-    period=i;
-    scene.fog.color.set([0xb9e9fa,0xffbe82,0x5374a8][i]);
-    sky.middle.value.set([0x7ed7fc,0xf48576,0x293a83][i]);
-    sky.zenith.value.set([0x258ff1,0x825198,0x0c163e][i]);
-    sky.glow.value.set([0xffed9b,0xffae48,0x5a89e9][i]);
-    sky.disc.value.set([0xfffeed,0xfff6a2,0xe2faff][i]);
-    clouds.material.color.set([0xffffff,0xffb597,0x44599a][i]);
-    sea.shallows.value.set([0x2ce2dc,0x54799c,0x0c5e82][i]);
-    sea.deep.value.set([0x229ad5,0xb96979,0x152a61][i]);
-    sea.gleam.value.set([0xdaeeff,0xffc261,0x62b5ff][i]);
-    lit.color.set([0xffffff,0xffd7ce,0x839ad7][i]);
-    sun.color.set([0xfff2db,0xffdbab,0xd3e9ff][i]);
-    hemi.color.set([0xfffdf1,0xffe0f0,0xcedcff][i]);
-    stars.visible=i===2;
-    lights.visible=halo.visible=i!==0;
+  // Blend in linear space from the on-screen colours, even on rapid switches.
+  const tint=(color,...values)=>({color,from:color.clone(),tones:values.map(hex=>new T.Color(hex))});
+  const palette=[
+    tint(scene.fog.color,0xb9e9fa,0xffbe82,0x5374a8),
+    tint(sky.middle.value,0x7ed7fc,0xf48576,0x293a83),
+    tint(sky.zenith.value,0x258ff1,0x825198,0x0c163e),
+    tint(sky.glow.value,0xffed9b,0xffae48,0x5a89e9),
+    tint(sky.disc.value,0xfffeed,0xfff6a2,0xe2faff),
+    tint(clouds.material.color,0xffffff,0xffb597,0x44599a),
+    tint(sea.shallows.value,0x2ce2dc,0x54799c,0x0c5e82),
+    tint(sea.deep.value,0x229ad5,0xb96979,0x152a61),
+    tint(sea.gleam.value,0xdaeeff,0xffc261,0x62b5ff),
+    tint(lit.color,0xffffff,0xffd7ce,0x839ad7),
+    tint(sun.color,0xfff2db,0xffdbab,0xd3e9ff),
+    tint(hemi.color,0xfffdf1,0xffe0f0,0xcedcff)
+  ];
+  let period,started,starLevel,lampLevel;
+  function setPeriod(t,mode,instant){
+    if(mode!==period){
+      period=mode;
+      started=t;
+      starLevel=stars.material.opacity;
+      lampLevel=lights.material.opacity;
+      for(const {color,from} of palette)from.copy(color);
+    }
+    if(started==null)return;
+    const mix=instant?1:T.MathUtils.smoothstep(t-started,0,.5);
+    for(const {color,from,tones} of palette)color.lerpColors(from,tones[mode],mix);
+    stars.material.opacity=T.MathUtils.lerp(starLevel,mode===2?1:0,mix);
+    glow.value=lights.material.opacity=T.MathUtils.lerp(lampLevel,mode===0?0:1,mix);
+    stars.visible=stars.material.opacity>0;
+    lights.visible=halo.visible=glow.value>0;
+    if(mix===1)started=null;
   }
-  function update(t,mode=0){
-    if(mode!==period)setPeriod(mode);
+  function update(t,mode=initialMode,reduceMotion=false){
+    setPeriod(t,mode,reduceMotion||period===undefined);
+    if(reduceMotion)return;
     clock.value=t;
     clouds.position.x=Math.sin(t*.049)*3.55;
     blimp.position.set(-2.93+.55*Math.sin(t*.082),7.1+.24*Math.sin(t*.69),-25);

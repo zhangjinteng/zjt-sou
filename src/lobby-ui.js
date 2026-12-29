@@ -1,10 +1,14 @@
 import {heroes, skills, guns, modes, upgrades, bonus, clock, money} from './game.js'
-import {mapFor} from './maps.js'
+import {maps, mapFor} from './maps.js'
 import {mission} from './operations.js'
 import {taskGroups} from './task-board.js'
 import {I, logo, badges, gunArt, mapArt} from './art.js'
 import {portrait} from './portraits.js'
 import {btn, price, icon, weather} from './widgets.js'
+
+export function adjacentMap(id,step){
+ return maps[(maps.indexOf(mapFor(id))+step+maps.length)%maps.length]
+}
 
 export function departure(s){
  const map=mapFor(s.mapId), mode=modes[s.mode]
@@ -24,48 +28,70 @@ export function shortcuts(s){
  ]
 }
 
-function crew(s){
+export function crew(s){
  const hero=heroes[s.hero], skill=skills[s.hero]
- function neighbor(offset){
-   const other=heroes[(s.hero+offset+heroes.length)%heroes.length]
-   const prev=offset<0
-   return btn(prev?'prev':'next', portrait(other.kind)+I(prev?'ChevronLeft':'ChevronRight'),
-     'crew-swap '+other.kind, (prev?'上一位队员':'下一位队员')+'，'+other.name)
- }
+ const faces=heroes.map((h,i)=>`<button type="button" data-do="member:${i}"
+   class="crew-swap ${h.kind}" aria-pressed="${s.hero===i}" aria-label="选择${h.name}" title="${h.name} · ${skills[i].name}">
+   ${portrait(h.kind)}${i===s.hero?'<i>'+I('Check')+'</i>':''}</button>`).join('')
+ const name=`<b>${hero.name}${I('ChevronRight')}</b>
+   <small>${I(skill.icon)}${skill.name}<span>${I('Heart')}${hero.hp}</span></small>`
  return `<div class="chooser" role="group" aria-label="选择队员">
-   ${neighbor(-1)}
-   ${btn('hero','<b>'+hero.name+'</b><small>'+I(skill.icon)+skill.name+'<span>'+I('Heart')+hero.hp+'</span></small>','identity','队员特长，'+hero.name+'，'+hero.hint)}
-   ${neighbor(1)}
+   ${faces}
+   ${btn('hero',name,'identity','队员特长，'+hero.name+'，'+hero.hint+'，'+skill.name+'，生命 '+hero.hp)}
  </div>`
 }
 
-function dispatch(s){
+function loadout(s){
+ const gun=guns[s.weapon]
+ const stats=upgrades.map(u=>{
+   const value=bonus(u,s)
+   return {icon:u[6],label:u[2]+' '+value+' '+u[3],value}
+ })
+ const weapon=`<span class="weapon">${gunArt(s.weapon)}
+    <b>${gun.name}<small>${gun.type}</small></b>${I('RefreshCw')}</span>
+   <span class="kit">${stats.map(v=>'<span title="'+v.label+'">'+I(v.icon)+v.value+'</span>').join('')}</span>`
+ return btn('gear',weapon,'loadout','更换武器，当前为'+gun.name+'，'+stats.map(v=>v.label).join('，'))
+}
+
+export function dispatch(s){
  const {map,mode,stars,order}=departure(s)
- const postcard=`${mapArt(s.mode,map.id)}
-   <span class="maplabel"><b>${I('MapPin')}${map.name}</b>
-     <small>${I('Clock3')}${clock(mode.dur)}<span>赏金 ×${mode.mult}</span></small>
+ const number=String(maps.indexOf(map)+1).padStart(2,'0')
+ const postcard=`${mapArt(s.mode,map.id,'lobby')}
+   <span class="maplabel">
+     <span class="map-index">${I('Map')}${number} / ${maps.length}</span>
+     <b>${map.name}</b>
+     <span class="ticket-stars" aria-hidden="true">
+       ${stars.map(lit=>'<i class="'+(lit?'lit':'')+'">'+I('Star')+'</i>').join('')}
+     </span>
    </span>
    <span class="map-edit">换图${I('ChevronRight')}</span>`
- const job=`<span class="order-tag">${I('Target')}委托</span>
-   <b>${order.title}</b>${price(order.reward)}${I('ChevronRight')}`
+ const job=`<b>${I('Target')}<em>委托</em>${order.title}</b>${price(order.reward)}
+   <small>${order.objective}</small>${I('ChevronRight')}`
  return `<section class="deploy" aria-label="出击计划">
    <div class="ticket">
-     ${btn('mode',postcard,'destination','选择战场，'+map.name+'，'+mode.sky+'，'+mode.level)}
+     <div class="chart">
+       ${btn('mode',postcard,'destination','选择战场，'+map.name+'，'+mode.sky+'，'+mode.level+'，本图星章 '+stars.filter(Boolean).length+' / 3')}
+       <div class="map-turn">
+         ${btn('field:-1',I('ChevronLeft'),'','上一张地图，'+adjacentMap(map.id,-1).name+' (A)')}
+         ${btn('field:1',I('ChevronRight'),'','下一张地图，'+adjacentMap(map.id,1).name+' (D)')}
+       </div>
+     </div>
+     <div class="mission-facts">
+       <span>${I('Clock3')}${clock(mode.dur)}</span>
+       <span>${I('Skull')}${mode.count} 名守卫</span>
+       <span>赏金 ×${mode.mult}</span>
+     </div>
      <div class="conditions" role="group" aria-label="快速切换难度">
        ${modes.map((m,i)=>`<button type="button" data-do="difficulty:${i}" aria-pressed="${i===s.mode}"
          aria-label="${m.sky} · ${m.level}" title="${m.sky} · ${m.level} · ${m.count} 名守卫">${weather(i)}${m.level}</button>`).join('')}
      </div>
-     ${btn('journey',job,'dispatch-order','查看战场委托，'+order.title+'，赏金 '+money(order.reward))}
-     <span class="ticket-stars" role="img" aria-label="本图星章 ${stars.filter(Boolean).length} / 3">
-       ${stars.map(lit=>'<i class="'+(lit?'lit':'')+'">'+I('Star')+'</i>').join('')}
-     </span>
+     ${btn('journey',job,'dispatch-order','查看战场委托，'+order.title+'，'+order.objective+'，赏金 '+money(order.reward))}
    </div>
    ${btn('start',I('Crosshair')+'开始行动'+I('ChevronsRight'),'launch','开始行动')}
  </section>`
 }
 
 export function lobby(s){
- const gun=guns[s.weapon]
  return `<div class="harbor">
  <div class="brand" aria-label="尾巴行动">${logo}
    <div class="wordmark"><h1>尾巴<span>行动</span></h1><div class="sublogo"><b></b>TAIL OPS<b></b></div></div>
@@ -76,9 +102,9 @@ export function lobby(s){
    ${icon('settings','Settings','设置')}${btn('fullscreen','','round')}
  </div>
  <nav class="menu" aria-label="行动准备">${shortcuts(s).map(({id,action,name,info,ready})=>
-   btn(action||id,badges[id]+'<span>'+name+'<small>'+info+'</small></span>'+(ready?'<i>'+ready+'</i>':''),'stickerbtn',name+'，'+(ready?ready+' 项奖励可领':info))
+   btn(action||id,badges[id]+'<span>'+name+'<small>'+info+'</small></span>'+I('ChevronRight')+(ready?'<i>'+ready+'</i>':''),'stickerbtn',name+'，'+(ready?ready+' 项奖励可领':info))
  ).join('')}</nav>
- ${btn('gear',gunArt(s.weapon)+'<b>'+gun.name+'<small>'+gun.type+'</small></b><i>'+I('RefreshCw')+'</i>','loadout','更换武器，当前为'+gun.name)}
+ ${loadout(s)}
  ${crew(s)}
  ${dispatch(s)}
  </div>`

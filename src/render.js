@@ -157,7 +157,8 @@ export class View{
  constructor(canvas,overlay,profile){
    this.r=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
    this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap
-   this.lobby=new T.Scene();this.home=makeLobby(this.lobby,lights(this.lobby))
+   this.lobby=new T.Scene();this.home=makeLobby(this.lobby,lights(this.lobby),profile.mode)
+   this.previews=new Map()
    this.cam=new T.PerspectiveCamera(36,1,.05,180)
    this.profile=profile;this.angle=.28;this.t=0
    this.reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -165,8 +166,11 @@ export class View{
    this.select();this.resize()
  }
  select(){
+   // At most three crew × three weapons. Only the selected rig is in the scene.
+   const {hero,weapon}=this.profile,key=hero+':'+weapon
+   if(!this.previews.has(key))this.previews.set(key,createOperator(heroes[hero].kind,weapon,true))
    if(this.star)this.lobby.remove(this.star.root)
-   this.star=createOperator(heroes[this.profile.hero].kind,this.profile.weapon,true)
+   this.star=this.previews.get(key)
    this.lobby.add(this.star.root);this.since=this.t;this.angle=.28
  }
  greet(x,y){
@@ -182,11 +186,16 @@ export class View{
    const px=this.profile.quality?Math.min(devicePixelRatio,1.75,2200/Math.max(w,h)):Math.min(1,1300/Math.max(w,h))
    this.r.shadowMap.enabled=!!this.profile.quality
    this.r.setPixelRatio(px);this.r.setSize(w,h,false)
-   this.cam.aspect=w/h;this.cam.fov=this.run?(w/h<.85?58:47):36;this.cam.updateProjectionMatrix()
-   if(!this.run){
-     // Leave the lower third for the two-row departure controls on portrait screens.
+   this.cam.aspect=w/h;this.cam.fov=this.run?(w/h<.85?58:47):36
+   if(this.run)this.cam.clearViewOffset()
+   else{
+     // Keep the whole turntable clear of the roster. Shift the view, not the
+     // model, so the shadow and tap-to-greet ray stay aligned as it rotates.
      const portrait=w/h<=.92
-     const distance=portrait?Math.max(7.75,3.78*h/w):Math.max(5,5.95*h/w)
+     const offset=portrait?-.046*clamp((.85-w/h)/.27,0,1):.025
+     this.cam.setViewOffset(w,h,w*offset,h*(portrait?.025:.006),w,h)
+     // Allow for the long rifle's swing and the rabbit's ears at peak jump.
+     const distance=portrait?Math.max(7.75,4.28*h/w):Math.max(5.35,5.95*h/w)
      const focus=portrait?clamp(.55+(h/w-1.45)*.36,.55,.8):1.03
      this.cam.position.set(0,1.4,distance)
      this.cam.lookAt(0,focus,0)
@@ -325,7 +334,7 @@ export class View{
    this.t+=dt
    if(!this.run){
      const t=this.t
-     this.home.update(t,this.profile.mode);this.star.root.rotation.y=this.angle
+     this.home.update(t,this.profile.mode,this.reduceMotion.matches);this.star.root.rotation.y=this.angle
      this.star.animate(t,{greet:this.reduceMotion.matches?2:t-this.since})
      this.r.render(this.lobby,this.cam);return
    }

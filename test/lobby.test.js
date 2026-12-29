@@ -1,10 +1,49 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Scene,DirectionalLight,HemisphereLight} from 'three'
+import {makeLobby} from '../src/lobby.js'
 import {fresh, modes} from '../src/game.js'
 import {dailyTasks, claimDaily} from '../src/daily.js'
 import {maps} from '../src/maps.js'
 import {mission} from '../src/operations.js'
-import {departure, shortcuts} from '../src/lobby-ui.js'
+import {adjacentMap, departure, shortcuts} from '../src/lobby-ui.js'
+
+test('quick map arrows wrap, preserve the chosen difficulty and include the required exit',()=>{
+ const s={...fresh(),mode:2}
+ assert.equal(adjacentMap(undefined,-1),maps.at(-1))
+ for(const map of maps){
+   const next=adjacentMap(map.id,1)
+   assert.equal(adjacentMap(next.id,-1),map)
+   s.mapId=next.id
+   const view=departure(s)
+   assert.equal(view.mode,modes[2])
+   assert.equal(view.map,next)
+   if(view.order.exit!=null)assert.ok(view.order.objective.includes(next.exits[view.order.exit].name))
+ }
+ assert.equal(s.mapId,maps[0].id)
+})
+
+test('harbor loads the saved time, blends from the current light and respects reduced motion',()=>{
+ const scene=new Scene(),sun=new DirectionalLight(),hemi=new HemisphereLight()
+ const harbor=makeLobby(scene,{sun,hemi},2)
+ const stars=scene.getObjectByName('海上星空')
+ assert.equal(stars.visible,true)
+ assert.equal(stars.material.opacity,1)
+ const night=sun.color.clone()
+ harbor.update(1,0)
+ harbor.update(1.25,0)
+ assert.equal(stars.material.opacity,.5)
+ const midway=sun.color.clone()
+ assert.ok(!midway.equals(night))
+ harbor.update(1.25,1)
+ assert.ok(sun.color.equals(midway))
+ harbor.update(1.75,1)
+ assert.equal(stars.visible,false)
+ assert.ok(!sun.color.equals(midway))
+ harbor.update(1.76,2,true)
+ assert.equal(stars.material.opacity,1)
+ assert.equal(sun.color.getHex(),night.getHex())
+})
 
 test('the departure ticket uses the selected battlefield, timer, payout and delivery rule',()=>{
  const s=fresh()

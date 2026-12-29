@@ -1,6 +1,6 @@
 import {Raid,modes,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
 import {I,coin} from './art.js'
-import {lobby} from './lobby-ui.js'
+import {lobby,crew,dispatch,adjacentMap} from './lobby-ui.js'
 import {dialog,btn,icon,worth,updatePlan,routePanel} from './panels.js'
 import {claimDaily} from './daily.js'
 import {navigate,updateNavigation} from './navigation.js'
@@ -85,10 +85,14 @@ function syncFullscreen(){
 }
 document.addEventListener('fullscreenchange',syncFullscreen)
 document.addEventListener('webkitfullscreenchange',syncFullscreen)
-function renderLobby(){
+function renderLobby(change){
  const previous=document.activeElement?.dataset.do
- ui.innerHTML=lobby(s)
- syncFullscreen()
+ if(change==='field'||change==='difficulty')ui.querySelector('.deploy').outerHTML=dispatch(s)
+ else if(['prev','next','member'].includes(change))ui.querySelector('.chooser').outerHTML=crew(s)
+ else{
+   ui.innerHTML=lobby(s)
+   syncFullscreen()
+ }
  if(previous)ui.querySelector('[data-do="'+previous+'"]')?.focus({preventScroll:true})
 }
 function home(){
@@ -199,6 +203,9 @@ function doAction(action){
  case 'pickmap':
    s.mapId=mapFor(arg).id
    show();message('已选用'+mapFor(arg).name);break
+ case 'field':
+   s.mapId=adjacentMap(s.mapId,i).id
+   break
  case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
  case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break
  case 'difficulty':
@@ -224,7 +231,7 @@ function doAction(action){
      s.coins+=c[4];s.claimed.push(i);sound('buy');message('已领取 '+money(c[4])+' 金币')
    }break}
  }
- persist();if(!run)renderLobby()
+ persist();if(!run)renderLobby(id)
  if(modal)show(modal)
 }
 document.addEventListener('contextmenu',e=>e.preventDefault())
@@ -279,8 +286,11 @@ document.addEventListener('keydown',e=>{
    return
  }
  if(!run){
+   if(game.classList.contains('playing'))return // The selected map is already loading.
    if(k==='ArrowLeft')doAction('prev')
    if(k==='ArrowRight')doAction('next')
+   if(k==='KeyA')doAction('field:-1')
+   if(k==='KeyD')doAction('field:1')
    return
  }
  if(!ready)return
@@ -297,8 +307,12 @@ window.addEventListener('resize',()=>{
  view.resize();view.render(0)
  if(modal==='map')radar($('bigmap'),run,view.island.terrain,true)
 })
+let lastBackdrop=0
 function tick(time){
  requestAnimationFrame(tick)
+ // The harbor behind a dialog is blurred. Keep its animation but spare the GPU.
+ if(!run&&modal&&time-lastBackdrop<1000/15)return
+ lastBackdrop=time
  const dt=clamp((time-last)/1000,0,.1);last=time
  meter.hidden=!s.fps||!!modal
  if(document.hidden||modal&&run){sampling=time;frames=0;return}
