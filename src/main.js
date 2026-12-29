@@ -240,17 +240,23 @@ document.addEventListener('pointerdown',e=>{
  if(ready&&touch.down(e))return
  if(e.target===world)world.setPointerCapture(e.pointerId)
  if(e.target!==world)return
- if(!run){drag={id:e.pointerId,x:e.clientX,angle:view.angle};return}
+ if(!run){drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:view.angle,moved:false};return}
  if(ready){shooter=e.pointerId;mouse=[e.clientX,e.clientY];input.fire=true;pressed.add('fire')}
 })
 document.addEventListener('pointermove',e=>{
  if(modal)return
- if(drag?.id===e.pointerId)view.angle=drag.angle+(e.clientX-drag.x)*.013
+ if(drag?.id===e.pointerId){
+   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true
+   if(drag.moved)view.angle=drag.angle+(e.clientX-drag.x)*.013
+ }
  if(touch.update(e))return
  if(ready&&(e.pointerType==='mouse'||shooter===e.pointerId))mouse=[e.clientX,e.clientY]
 })
 function release(e){
- if(drag?.id===e.pointerId)drag=null
+ if(drag?.id===e.pointerId){
+   if(e.type==='pointerup'&&!modal&&!drag.moved&&view.greet(e.clientX,e.clientY))sound('hero')
+   drag=null
+ }
  touch.release(e)
  if(shooter===e.pointerId){shooter=null;input.fire=false;if(e.pointerType!=='mouse')mouse=null}
 }

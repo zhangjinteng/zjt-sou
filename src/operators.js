@@ -1,8 +1,10 @@
 import * as T from 'three';
+import {crewEye,crewVisor,crewPin,earJewellery} from './crew-kit.js';
+import {guardKit} from './guard-kit.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Metres, Y up, +Z downrange. Each moving subassembly is a single indexed mesh.
-// Templates are shared by every instance of the same operator and weapon.
+// One body per operator and quality level. Only hands and weapons vary by gun.
 const templates = new Map();
 const toy = new T.MeshStandardMaterial({ vertexColors:true, roughness:.52, metalness:.025 });
 const field = new T.MeshLambertMaterial({ vertexColors:true });
@@ -18,7 +20,7 @@ function geometry(detail){
     const group = new T.Group();
     group.name = name;
     group.position.set(x,y,z);
-    parent.add(group);
+    parent?.add(group);
     current = { group, pos:[], norm:[], rgb:[], indices:[] };
     parts.set(group,current);
     return group;
@@ -51,15 +53,15 @@ function geometry(detail){
     }
   }
   function box(c,x,y,z,w,h,d,r=0,rx=0,ry=0,rz=0){
-    const rounded=r>0&&(detail||r>=.035);
+    const rounded=r>0&&(detail||r>=.05);
     add(rounded?new RoundedBoxGeometry(w,h,d,detail&&r>.032?2:1,r):new T.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz);
   }
   function ball(c,x,y,z,w,h=w,d=w,rz=0,ry=0){
-    const n=detail?(w>.09?24:14):(w>.08?10:7);
+    const n=detail?(w>.09?24:14):(w>.08?10:6);
     add(new T.SphereGeometry(1,n,Math.ceil(n*.66)).scale(w,h,d),c,x,y,z,0,ry,rz);
   }
   function cyl(c,x,y,z,r,len,rx=PI/2,rz=0){
-    add(new T.CylinderGeometry(r,r,len,detail?24:10),c,x,y,z,rx,0,rz);
+    add(new T.CylinderGeometry(r,r,len,detail?(r>.055?24:12):(r>.055?10:7)),c,x,y,z,rx,0,rz);
   }
   function rod(c,from,to,r,t=r){
     const a=new V(...from), b=new V(...to), dif=b.clone().sub(a), mid=a.lerp(b,.5);
@@ -95,16 +97,18 @@ function geometry(detail){
   return {part,use,add,finish,box,ball,cyl,rod,surface,loft};
 }
 
-function build(kind,gun,detail){
-  const rabbit=kind==='rabbit',cat=kind==='cat',boss=kind==='boss',enemy=boss||kind==='bot';
+function buildBody(kind,detail){
+  const rabbit=kind==='rabbit',cat=kind==='cat',boss=kind==='boss',sentry=kind==='sentry';
+  const enemy=boss||sentry||kind==='bot';
   const fur=rabbit?0xfffcf5:cat?0x8ca5c2:0xff9033;
   const pale=rabbit?white:cat?0xfaf7ea:0xfff1d6;
   const darkFur=cat?0x46506b:rabbit?0xe0d6ee:0xbd4f1e;
-  const shell=enemy?(boss?0x732a3c:0x3a394b):rabbit?0x7162ad:cat?0x27576c:0x21516a;
-  const trim=enemy?0xda3938:rabbit?0xbc99ff:cat?0x5be3c0:0x52849a;
-  const accent=enemy?0xfb4044:rabbit?0xff678f:cat?0x1dd4c0:orange;
-  const cloth=enemy?0x562933:rabbit?0x564778:cat?0x325b73:0x264155;
-  const {part,use,add,finish,box,ball,cyl,rod,loft,surface}=geometry(detail);
+  const shell=enemy?(boss?0x83223b:sentry?0x3c4758:0x393951):rabbit?0x7162ad:cat?0x27576c:0x21516a;
+  const trim=enemy?(boss?0xffc343:sentry?0xffab2c:0xda3938):rabbit?0xbc99ff:cat?0x5be3c0:0x52849a;
+  const accent=enemy?(boss?0xffbd24:sentry?0xff771a:0xfb4044):rabbit?0xff678f:cat?0x1dd4c0:orange;
+  const cloth=enemy?(sentry?0x354458:0x562933):rabbit?0x564778:cat?0x325b73:0x264155;
+  const g=geometry(detail);
+  const {part,use,add,finish,box,ball,cyl,rod,loft,surface}=g;
   const root=new T.Group();
   root.name=kind;
   const pivot=part('pivot',root,0,1,0), torso=part('torso',pivot,0,-.58,0);
@@ -133,7 +137,7 @@ function build(kind,gun,detail){
       }
       ball(pale,s*.086,-.193,.513,.137,.094,.075);
       ball(rabbit?0xff98a7:0xff8262,s*.411,-.12,.412,.076,.032,.015,s*.06,s*.62);
-      ball(pale,s*.236,.161,.473,.059,.021,.026,s*.18,s*.39);
+      ball(cat?darkFur:pale,s*.236,.154,.478,cat?.081:.059,.021,.026,s*(cat?.26:.18),s*.39);
       if(detail){
         for(const d of [0,1]){
           ball(cream,s*(.394+d*.038),-.13+d*.006,.439-d*.027,.008,.017,.007,-.36);
@@ -148,23 +152,23 @@ function build(kind,gun,detail){
     ball(rabbit?0xda7187:ink,0,-.148,.588,rabbit?.04:.063,.039,.036);
     ball(rabbit?0xda7187:ink,0,-.166,.587,.033,.036,.03);
     if(detail)ball(white,-.016,-.137,.619,.013,.006,.005);
-    // A small upturned mouth with two distinct lobes.
+    // A little open smile for the pilot, a curved muzzle for the other two.
+    if(!cat&&!rabbit){
+      ball(pale,0,-.236,.47,.154,.11,.094);
+      ball(0x481e2c,0,-.235,.543,.08,.074,.045);
+      ball(0xff7986,0,-.269,.564,.052,.026,.023);
+    }
     for(const s of signs){
       const path=new T.CatmullRomCurve3([new V(0,-.19,.577),new V(.022*s,-.222,.58),new V(.067*s,-.227,.583),new V(.092*s,-.207,.586)]);
       add(new T.TubeGeometry(path,detail?10:5,.009,detail?8:5,false),ink);
     }
-    part('eyes',head,0,-.004,0);
-    for(const s of signs){
-      const a=s*.36,x=s*.247;
-      ball(ink,x,0,.49,.109,.132,.038,s*.08,a);
-      ball(0x492921,x+s*.004,-.008,.498,.09,.113,.04,0,a);
-      ball(0x130f21,x+s*.006,.015,.506,.088,.101,.038,0,a);
-      ball(white,x-.03,.058,.547+s*.012,.032,.034,.013,0,a);
-      ball(white,x+.037,-.047,.531-s*.012,.014,.014,.007,0,a);
-      if(detail)ball(0xe39850,x+.007,-.083,.527,.036,.009,.006,0,a);
-    }
+    const eyes=part('eyes',head,0,-.004,0);
+    crewEye(g,kind,-1,detail);
+    if(detail)part('wink',eyes);
+    crewEye(g,kind,1,detail);
     for(const s of signs){
       part(s<0?'leftEar':'rightEar',head,s*.464,.324,-.023);
+      if(s===1)earJewellery(g,kind,detail);
       if(rabbit){
         const left=s<0, len=left?.611:.616;
         const pad=y=>s*(.15*y+(left?.126:0)*y*y);
@@ -195,6 +199,10 @@ function build(kind,gun,detail){
   }else{
     loft(ink,[[-.43,.02,.02],[-.383,.388,.348],[-.21,.548,.479],[.106,.584,.508],[.289,.491,.432],[.366,.01,.01]]);
     for(const s of signs){
+      if(sentry||boss){
+        box(accent,s*.453,-.148,.299,.164,.296,.119,.034,.28,s*.74,-s*.18);
+        box(ink,s*.492,-.176,.345,.092,.127,.015,.008,0,s*.74,-s*.18);
+      }
       box(0x580e1f,s*.22,0,.463,.33,.169,.111,.044,0,s*.41,-s*.25);
       box(0xff4b3c,s*.22,-.01,.496,.262,.077,.079,.036,0,s*.41,s*.24);
       box(0xffbe3c,s*.20,-.01,.541,.132,.035,.019,.01,0,s*.41,s*.24);
@@ -238,25 +246,11 @@ function build(kind,gun,detail){
   box(ink,0,enemy?.283:.332,-.655,.337,.148,.056,.02);
   for(let i=-1;i<=1;i++)box(i===1?accent:trim,.085*i,enemy?.287:.336,-.688,.054,.071,.017,.007);
   if(!enemy){
-    // Amber snow goggles with a wraparound silicone seal and a polished shield.
-    for(const [color,w,h,d] of [[ink,.509,.154,.574],[steel,.478,.136,.600],[black,.462,.125,.616],[yellow,.437,.104,.628]]){
-      surface(color,detail?44:18,detail?16:8,(u,v)=>{
-        const p=v*2-1, x=w*(u*2-1)*(.84+.16*sqrt(max(0,1-p*p)));
-        return [x,.377+h*p+.037*Math.exp(-x*x*147)*(1-v),d-.621*x*x-.059*p*p];
-      });
-    }
-    const amber=new T.Color(0xff7b13), gold=new T.Color(0xffcf3f), russet=new T.Color(0xa03118);
-    surface(orange,detail?108:24,detail?30:8,(u,v)=>{
-      const p=v*2-1, x=.417*(2*u-1)*(.845+.155*sqrt(max(0,1-p*p)));
-      const c=v<.6?gold.clone().lerp(amber,v/.6):amber.clone().lerp(russet,(v-.6)/.4);
-      const reflection=x-.117*v;
-      if(reflection>-.383&&reflection<-.321 || reflection>-.302&&reflection<-.278 || reflection>.19&&reflection<.216)
-        c.lerp(new T.Color(0xffffca),.56);
-      if(p>.64&&p<.83)c.lerp(new T.Color(0xffecb0),.45);
-      return [x,.377+.09*p+.035*Math.exp(-x*x*147)*(1-v),.643-.621*x*x-.055*p*p,c];
-    });
-    for(const s of signs)box(accent,s*.528,.365,.392,.059,.107,.074,.011,0,s*.8);
+    crewVisor(g,kind,detail,accent);
+    if(detail)crewPin(g,kind,0,.611,.34,.94,1.06);
+    else crewPin(g,kind,0,.657,-.036,2.05,PI/2);
   }else{
+    guardKit(g,kind);
     box(black,0,.278,.569,.366,.171,.061,.035);
     for(const s of signs)box(accent,s*.052,.282,.608,.156,.037,.028,0,0,0,s*.69);
   }
@@ -310,10 +304,21 @@ function build(kind,gun,detail){
     ball(darkFur,0,.494,.068,.413,.126,.336);
     ball(accent,0,.546,.113,.427,.112,.328,-.055);
     box(accent,-.345,.478,.052,.168,.183,.192,.069,0,0,.66);
-    box(accent,-.401,.383,-.133,.36,.103,.089,.02,0,-.504,.407);
-    box(accent,-.422,.478,-.173,.374,.133,.056,.026,0,-.57,.211);
-    box(yellow,-.545,.45,-.245,.024,.131,.056,.004,0,-.57,.211);
-    box(0xffc149,.164,.463,.405,.108,.053,.028,.01,.095,.36,-.135);
+    // Keep the knot on the jacket and let the two ends flex together.
+    if(detail)part('scarf',torso,-.345,.463,.011);
+    for(let j=0;j<2;j++){
+      const width=j?.556:.409,angle=j?-.68:-.89;
+      const dx=cos(angle),dz=-sin(angle),rise=j?-.134:.24;
+      // A flattened, closed ribbon. Both faces remain visible as the model turns.
+      surface(accent,6,detail?24:8,(u,v)=>{
+        const d=v*width,fold=.033*sin(TAU*v)-.017*cos(TAU*u);
+        const wave=.031*sin(PI*(v*1.63+j*.4));
+        return [(detail?0:-.345)-d*dx+fold*dz,(detail?0:.463)-d*rise+wave+.079*sin(TAU*u),
+          (detail?0:.011)-d*dz-fold*dx,v>.76&&v<.89?cream:accent];
+      },true);
+    }
+    use(torso);
+    crewPin(g,kind,.176,.482,.404,.81);
   }else{
     box(ink,0,.512,.089,.693,.173,.507,.079);
     box(accent,0,.473,.321,.494,.076,.057,.011);
@@ -339,6 +344,8 @@ function build(kind,gun,detail){
       for(let i=0;i<3;i++)box(steel,0,-.092+i*.021,.163,.119,.009,.014,.002);
       for(let i=0;i<5;i++)box(rubber,0,-.237,.072+(i-2)*.077,.263,.025,.037,.01);
       box(steel,s*.144,-.153,.074,.014,.043,.061,.006);
+      box(accent,0,-.19,.275,.21,.019,.023,.008);
+      box(trim,0,-.137,-.125,.169,.045,.039,.01);
     }
   }
   if(!enemy){
@@ -361,13 +368,20 @@ function build(kind,gun,detail){
     }
   }
 
+  finish();
+  return {root,kit:{cloth,shell,boss,accent},loadouts:new Map()};
+}
+
+function buildArms({cloth,shell,boss,accent},gun,detail){
+  const {part,use,box,ball,cyl,rod,finish}=geometry(detail);
+  const signs=[-1,1];
   // Assemble the entire arm rig in chest coordinates, then orient the weapon
   // along local +Z. Grip sockets are transformed into chest space for the IK rest pose.
-  const arms=part('arms',torso,0,.286,0);
+  const arms=part('arms',null,0,.286,0);
   const weapon=part('weapon',arms,detail?-.032:.113,detail?.014:.042,detail?.478:.536);
   weapon.rotation.set(detail?.164:0,detail?1.378:0,0,'YXZ');
   const shotgun=gun===1, rifle=gun===2;
-  const paint=enemy?0xe64a45:orange;
+  const paint=accent;
   const receiver=rifle?0x45566b:shotgun?0x293a4a:0x344458;
   const tip=rifle?.929:shotgun?.814:.654;
   const rear=detail?-.491:-.436;
@@ -460,56 +474,91 @@ function build(kind,gun,detail){
     if(boss)rod(steel,[s*.422,.127,.052],[s*.60,.30,.036],.082,.004);
   }
   finish();
-  return root;
+  return arms;
+}
+
+function pulse(t,start,len){
+  return t<=start||t>=start+len?0:sin(PI*(t-start)/len)**2;
 }
 
 export function createOperator(kind='fox',gun=0,lobby=false){
-  const key=kind+':'+gun+':'+lobby;
-  if(!templates.has(key))templates.set(key,build(kind,gun,lobby));
-  const root=templates.get(key).clone();
+  const key=kind+':'+lobby;
+  if(!templates.has(key))templates.set(key,buildBody(kind,lobby));
+  const body=templates.get(key);
+  if(!body.loadouts.has(gun))body.loadouts.set(gun,buildArms(body.kit,gun,lobby));
+  const root=body.root.clone();
   const find=name=>root.getObjectByName(name);
+  find('torso').add(body.loadouts.get(gun).clone());
   const pivot=find('pivot'),torso=find('torso'),head=find('head'),arms=find('arms'),muzzle=find('muzzle');
   const eyes=find('eyes'),earL=find('leftEar'),earR=find('rightEar'),tail=find('tail');
   const legs=[find('leftLeg'),find('rightLeg')], boots=[find('leftBoot'),find('rightBoot')];
+  const wink=find('wink'),scarf=find('scarf');
+  const fox=kind==='fox',rabbit=kind==='rabbit',cat=kind==='cat';
   const phase=lobby?0:Math.random()*TAU;
+  const beat=rabbit?3.12:cat||kind==='boss'?2.05:2.54;
   let last=0,hike=phase;
-  function animate(t,{move=0,shoot=0,reload=0,roll=0}={}){
-    const dt=min(.06,max(0,t-last));
+  // All action envelopes follow the simulation clock. Pausing and frame skips
+  // never start independent animations or change skill and weapon timers.
+  function animate(t,{move=0,shoot=0,reload=0,roll=0,hit=0,heal=0,search=0,
+                      alert=false,power=0,greet=2,forward=1,side=0}={}){
+    const dt=min(.1,max(0,t-last));
     last=t;
-    hike+=dt*(7.2+7.8*move);
-    const breathe=sin(t*2.54+phase),stride=sin(hike)*move;
-    const tuck=sin(roll*PI),loading=sin(PI*reload);
+    const sprint=fox&&power?1:0;
+    hike+=dt*(7.2+(rabbit?8.7:cat?6.8:7.8)*move+4*sprint);
+    const breathe=sin(t*beat+phase),stride=sin(hike)*move;
+    const tuck=sin(roll*PI),loading=sin(PI*reload),treat=sin(PI*heal),reach=sin(PI*search);
+    const crouch=.17*reach+.11*treat;
+    const recoil=shoot*(gun===1?1.46:1);
+    const flinch=hit*hit;
+    // Greeting sequence in seconds. The bunny's two hops have a landing
+    // between them, the fox winks and swishes, and the cat nods in salute.
+    const hello=lobby?pulse(greet,0,.89):0;
+    const hop=lobby&&rabbit?.171*pulse(greet,.09,.39)+.106*pulse(greet,.48,.31):0;
+    const nod=lobby&&cat?pulse(greet,.13,.48):0;
+    const settle=lobby&&rabbit?pulse(greet,.4,.16)+pulse(greet,.71,.17):0;
+    const lean=alert?.085:0;
     pivot.rotation.x=TAU*roll;
-    pivot.position.y=1+.153*tuck+.063*sin(TAU*roll);
-    torso.position.y=-.58+.021*breathe+.059*move*abs(cos(hike))-.062*loading-.073*tuck;
-    torso.rotation.x=.144*move-.066*shoot+.17*tuck;
-    torso.rotation.y=.11*stride+(lobby?.035*sin(t*1.76):0);
-    head.rotation.x=-.039+.014*breathe-.053*move+.181*loading+.078*tuck;
-    head.rotation.z=-(lobby?.044:0)+.019*sin(t*1.29)+stride*.026;
-    head.rotation.y=lobby?-.121+.084*sin(t*.907):-.068*stride;
+    pivot.position.y=1+.153*tuck+.063*sin(TAU*roll)+hop;
+    torso.position.y=-.58+.021*breathe+(.059+sprint*.018)*move*abs(cos(hike))-.062*loading-.073*tuck
+      -crouch-.059*settle-.033*nod-.037*flinch;
+    torso.rotation.x=.144*move*forward-.066*recoil+.17*tuck+.31*reach+.09*treat-.112*flinch+lean+.11*sprint;
+    torso.rotation.y=.11*stride+(lobby?.035*sin(t*1.76):0)+(fox?.219:-.12)*hello;
+    torso.rotation.z=-.097*side*move+.053*flinch;
+    head.rotation.x=-.039+.014*breathe-.053*move+.181*loading+.078*tuck+.242*nod-.43*hop
+      +.205*reach+.228*treat-.074*flinch-.04*sprint;
+    head.rotation.z=-(lobby?.044:0)+.019*sin(t*1.29+phase)+stride*.026+(fox?-.19:rabbit?.16:.03)*hello;
+    head.rotation.y=lobby?-.121+.084*sin(t*.907)+(fox?-.204:.099)*hello:
+      -.068*stride+(!eyes&&!alert?.24*sin(t*1.86+phase):0);
     if(eyes){
-      const blink=(t+phase)%4.17;
-      eyes.scale.y=.065+.935*min(1,abs(blink-2.84)/.089);
+      const blink=(t+phase)%(rabbit?3.56:cat?4.92:4.17);
+      eyes.scale.y=1-.935*max(1-min(1,abs(blink-2.84)/.089),nod**3,flinch);
+      if(wink)wink.scale.y=fox?1-.958*pulse(greet,.18,.44):1;
       const twitch=Math.pow(max(0,sin(t*3.35+phase)),17);
-      earL.rotation.z=.037*breathe+.139*twitch+.60*tuck;
-      earR.rotation.z=-.056*breathe-.177*twitch-.60*tuck;
-      earL.rotation.x=.084*stride;
-      earR.rotation.x=-.088*stride;
-      tail.rotation.y=.195*sin(t*3.1+phase)+.128*stride+1.151*tuck;
-      tail.rotation.z=.126*sin(t*2.28+phase)+.057*move;
+      earL.rotation.z=.037*breathe+.139*twitch+.60*tuck+hop+.193*settle;
+      earR.rotation.z=-.056*breathe-.177*twitch-.60*tuck-hop-.185*hello;
+      earL.rotation.x=.084*stride-.21*move-.66*hop+.311*settle;
+      earR.rotation.x=-.088*stride-.19*move-.79*hop+.387*settle;
+      tail.rotation.y=.195*sin(t*beat+phase)+.128*stride+1.151*tuck+(fox?.41:.19)*hello*sin(15*greet);
+      tail.rotation.z=.126*sin(t*2.28+phase)+.057*move-.274*hello;
+      if(scarf){
+        scarf.rotation.y=-.091*sin(t*beat)-.182*hello;
+        scarf.rotation.z=.079*sin(t*3.3)-.143*hello+.118*settle;
+      }
     }
-    arms.position.z=-.108*shoot-.089*loading;
-    arms.position.y=.286+.019*breathe+.026*move*abs(stride);
-    arms.rotation.x=-.11*move-.123*shoot-.129*loading;
-    arms.rotation.z=-.817*loading+.041*stride;
-    arms.rotation.y=-.103*stride-.286*loading+1.205*min(1,tuck*2.21);
+    arms.position.z=-.108*recoil-.089*loading+.094*reach-.062*treat;
+    arms.position.y=.286+.019*breathe+.026*move*abs(stride)-.09*reach+.032*hello;
+    arms.rotation.x=-.11*move*forward-.123*recoil-.129*loading+.38*reach+.453*treat-lean-.102*sprint;
+    arms.rotation.z=-.817*loading+.041*stride+.36*treat+(cat?.238:fox?.115:-.09)*hello;
+    arms.rotation.y=-.103*stride-.286*loading+1.205*min(1,tuck*2.21)+.595*treat;
     for(let i=0;i<2;i++){
-      const step=i?stride:-stride,lift=max(0,(i?-1:1)*cos(hike))*move;
-      const thigh=.83*step+.179*lift-.791*tuck, ankle=-.74*step+.412*lift+.879*tuck;
+      const step=(i?stride:-stride)*forward,lift=max(0,(i?-1:1)*cos(hike))*move;
+      const thigh=.83*step+.179*lift-.791*tuck-.72*hop, ankle=-.74*step+.412*lift+.879*tuck;
       // Compensate for hip swing so the sole clears the floor on the return step.
       const toe=thigh+ankle;
       const contact=.165*(cos(thigh)-1)+.248*(cos(toe)-1)+.067*sin(toe)+.185*abs(sin(toe));
       legs[i].rotation.x=thigh;
+      legs[i].rotation.z=(i?stride:-stride)*side*.56;
+      boots[i].rotation.z=-legs[i].rotation.z*.8;
       legs[i].position.y=-.59+contact+.133*lift+.225*tuck;
       boots[i].rotation.x=ankle;
     }

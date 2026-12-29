@@ -160,6 +160,7 @@ export class View{
    this.lobby=new T.Scene();this.home=makeLobby(this.lobby,lights(this.lobby))
    this.cam=new T.PerspectiveCamera(36,1,.05,180)
    this.profile=profile;this.angle=.28;this.t=0
+   this.reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
    this.overlay=overlay;this.ctx=overlay.getContext('2d')
    this.select();this.resize()
  }
@@ -167,6 +168,13 @@ export class View{
    if(this.star)this.lobby.remove(this.star.root)
    this.star=createOperator(heroes[this.profile.hero].kind,this.profile.weapon,true)
    this.lobby.add(this.star.root);this.since=this.t;this.angle=.28
+ }
+ greet(x,y){
+   if(this.run||this.reduceMotion.matches||this.t-this.since<.34)return false
+   aimLine.setFromCamera({x:x/this.w*2-1,y:1-y/this.h*2},this.cam)
+   if(!aimLine.intersectObject(this.star.root,true).length)return false
+   this.since=this.t
+   return true
  }
  resize(){
    this.navLayout=null
@@ -287,7 +295,7 @@ export class View{
    const visible=!a.dead&&dist(this.run.p,a)<26
    if(!op&&!visible)return
    if(!op){
-     op=createOperator(isHero?this.run.hero.kind:a.boss?'boss':'bot',isHero?this.profile.weapon:a.boss?2:0)
+     op=createOperator(isHero?this.run.hero.kind:a.boss?'boss':a.post?'sentry':'bot',isHero?this.profile.weapon:a.boss?2:0)
      this.dynamic.add(op.root);this.actor.set(a,op)
      op.flare=mesh(op.muzzle,oct,isHero?0xffed75:0xff8841,0,0,0,1,1,1,true)
      op.shadow=ring(this.dynamic,.71,.027,0x172d39,.71,.24)
@@ -296,11 +304,21 @@ export class View{
    op.root.visible=op.shadow.visible=visible
    if(!visible)return
    if(op.ice)op.ice.visible=!!a.frozen
-   op.root.position.set(a.x,0,a.z);op.shadow.position.set(a.x,.029,a.z)
+   // Project displacement onto the aim axes. A strafing operator can keep
+   // their barrel trained on target while the feet follow the direction of travel.
+   const prev=op.root.position,dx=a.x-prev.x,dz=a.z-prev.z,d=Math.hypot(dx,dz)
+   const moving=d>1e-5&&d<1.5&&!a.roll
+   const sin=Math.sin(a.angle),cos=Math.cos(a.angle)
+   prev.set(a.x,0,a.z);op.shadow.position.set(a.x,.029,a.z)
    op.root.rotation.y=a.roll?Math.atan2(a.axis[0],a.axis[1]):a.angle
    const scale=isHero?1:a.boss?1.32:.92
    op.root.scale.set(scale,scale*(isHero?1:1-a.hit*.78),scale)
-   op.animate(t,{move:a.move,shoot:a.flash,reload:a.reload?1-a.reload/this.run.gun.load:0,roll:a.roll?1-a.roll/.38:0})
+   if(!a.frozen)op.animate(t,{
+     move:a.move,shoot:a.flash,alert:!!a.alert,hit:a.hit/(isHero?.4:.13),power:a.power,
+     forward:moving?(dx*sin+dz*cos)/d:1,side:moving?(dx*cos-dz*sin)/d:0,
+     reload:a.reload?1-a.reload/this.run.gun.load:0,roll:a.roll?1-a.roll/.38:0,
+     heal:a.heal?1-a.heal/1.35:0,search:isHero&&this.run.search?this.run.search.elapsed/this.run.search.dur:0
+   })
    op.flare.visible=a.flash>.22;op.flare.scale.set(.26*a.flash,.26*a.flash,.55*a.flash)
  }
  render(dt){
@@ -308,8 +326,8 @@ export class View{
    if(!this.run){
      const t=this.t
      this.home.update(t,this.profile.mode);this.star.root.rotation.y=this.angle
-     this.star.root.position.y=Math.sin(Math.min(1,(t-this.since)*3)*Math.PI)*.065
-     this.star.animate(t);this.r.render(this.lobby,this.cam);return
+     this.star.animate(t,{greet:this.reduceMotion.matches?2:t-this.since})
+     this.r.render(this.lobby,this.cam);return
    }
    const run=this.run,p=run.p,t=run.time
    this.lamp.position.set(p.x,3.25,p.z+.68)
@@ -391,9 +409,9 @@ export class View{
    }
    for(const e of r.enemies){
      if(e.dead||dist(e,p)>18)continue
-     const {x,y}=this.point(e,e.boss?2.95:2.15),l=e.boss?78:39
+     const {x,y}=this.point(e,e.boss?3.72:2.65),l=e.boss?78:39
      c.fillStyle='#1b3041';c.fillRect(x-l/2-2,y-2,l+4,8)
-     c.fillStyle=e.boss?'#ff8a35':'#ff5946';c.fillRect(x-l/2,y,l*e.health/e.max,4)
+     c.fillStyle=e.boss?'#ffbf36':e.post?'#ff8736':'#ff5946';c.fillRect(x-l/2,y,l*e.health/e.max,4)
      if(e.frozen)label(x,y-14,'冻结','#82fcff',13)
      else if(e.alert&&e.fire<.48)label(x,y-14,'！','#ff503b',24)
      else if(e.boss)label(x,y-12,r.map.bossZone+'队长','#fff0a6',13)

@@ -4,7 +4,7 @@
  --bottom:max(var(--pad),env(safe-area-inset-bottom));--top:max(2.2rem,env(safe-area-inset-top));
  --navy:linear-gradient(150deg,#2e5772,#132c44 78%);
  --rim:inset 0 .18rem #ffffff50,inset 0 -.22rem #05192c77,var(--low);
- position:absolute;inset:0;
+ position:absolute;inset:0;isolation:isolate;
  background:linear-gradient(0deg,#051f38aa,transparent 28%),radial-gradient(ellipse at center,transparent 49%,#0b244c38);
 }
 .brand,.tools,.menu,.chooser,.deploy,.loadout{position:absolute;display:flex;align-items:center}
@@ -191,4 +191,79 @@
  .maplabel>b{font-size:1.78rem}
  .chooser{gap:1.8rem}
  .identity b{font-size:2.1rem}
+}
+
+/* Crew roster. The same portraits appear on the two lobby controls. */
+.sheet.roster{font-size:clamp(12px,min(1.18vw,1.97vh),21px);width:min(94vw,60em)}
+.roster header .round{min-width:34px;min-height:34px;font-size:1.35em}
+.roster h2{font-size:1.65em}
+.roster article{padding:1.32em}
+.roster .crew-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em}
+.roster .crew-card{
+ --sky:#ffad3f;--sun:#fff09b;--badge:#974009;
+ display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);
+ border:var(--edge);border-radius:1.18em;background:#fffef7;box-shadow:0 .23em var(--ink);
+ text-align:left;white-space:normal;overflow:hidden;
+}
+.roster .rabbit{--sky:#a49aff;--sun:#f8ddff;--badge:#6041ad}
+.roster .cat{--sky:#36c9b6;--sun:#c4ffef;--badge:#096a69}
+.roster .crew-card[aria-pressed=true]{box-shadow:0 .23em var(--ink),0 .1em 0 .31em #ffbd14;background:#fff8da}
+.roster .crew-card:focus-visible{outline-color:#1f81ab;outline-offset:.37em}
+.roster .crew-poster{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overflow:hidden;padding:.65em 0 .85em;
+ background:repeating-linear-gradient(-55deg,transparent 0 2.8em,#ffffff21 2.8em 3.6em),
+   radial-gradient(circle,#fff7 13%,transparent 16%) 0 0/.65em .65em,
+   linear-gradient(155deg,var(--sun),var(--sky));
+}
+.roster .portrait{width:min(90%,10em);transform:rotate(-4deg);transition:transform .18s ease-out;filter:drop-shadow(0 .24em 0 #172a4d40)}
+.roster .rabbit .portrait{transform:rotate(5deg)}
+.roster .cat .portrait{transform:rotate(-1deg)}
+.roster .crew-check{
+ position:absolute;top:.6em;left:.55em;display:flex;align-items:center;gap:.16em;background:var(--yellow);
+ border:.16em solid var(--ink);border-radius:2em;padding:.19em .49em;font-size:.88em;box-shadow:0 .14em var(--ink)
+}
+.roster .crew-check svg{stroke-width:4}
+.roster .crew-info{display:flex;flex-direction:column;align-self:stretch;padding:.93em 1em;gap:.77em}
+.roster .crew-info b,.roster .crew-info strong,.roster .crew-info [role=img]{display:flex;align-items:center;gap:.35em}
+.roster .crew-info b{font-size:1.28em;justify-content:space-between;white-space:nowrap}
+.roster .crew-info b span{font-size:.78em;color:#ab2c40;background:#ffe1de;border-radius:2em;padding:.22em .53em}
+.roster .crew-info b svg{fill:#f35862;color:#f35862;width:1em;height:1em}
+.roster .crew-trait{font-weight:700;line-height:1.45;color:#496274}
+.roster .crew-trait strong{font-size:1.07em;line-height:1.22;margin-bottom:.32em;color:var(--ink);white-space:nowrap}
+.roster .crew-trait em{background:var(--badge);color:white;font-size:.78em;border-radius:.4em;padding:.2em .44em}
+.roster .crew-trait strong span{margin-left:auto;font-size:.83em;color:#52667a}
+.roster .crew-trait:last-child{margin-top:auto;border-top:1px dashed #bcc9c9;padding-top:.77em}
+.roster .crew-trait:last-child em{background:#e3eced;color:#425968}
+.roster p{font-size:.95em;text-align:center;margin:1.25em 0 0;line-height:1.52}
+@media(hover:hover){
+ .roster .crew-card:hover{filter:none;border-color:var(--badge)}
+ .roster .crew-card:hover .portrait{transform:rotate(0) scale(1.06)}
+}
+@media(max-width:720px),(max-height:555px){
+ .roster article{padding:.9em}
+ .roster .crew-grid{gap:.8em}
+ .roster .crew-info{padding:.62em .68em;gap:.57em}
+ .roster .crew-trait:last-child{padding-top:.57em}
+ .roster .crew-check{top:.42em;left:.42em;font-size:.8em}
+ .roster p{margin-top:.9em}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .sheet.roster{font-size:clamp(11.5px,min(3.5vw,2vh),18px);width:min(94vw,28em)}
+ .roster .crew-grid{grid-template-columns:1fr}
+ .roster .crew-card{grid-template-columns:34% minmax(0,1fr);grid-template-rows:auto}
+ .roster .crew-poster{align-self:stretch;padding:1.6em 0 .6em}
+ .roster .crew-card[aria-pressed=true] .portrait{translate:0 5%}
+}
+@media(max-height:620px) and (orientation:portrait){
+ .roster .crew-info{padding-block:.4em;gap:.35em}
+ .roster .crew-trait{line-height:1.28}
+ .roster .crew-trait strong{margin-bottom:.16em}
+ .roster .crew-trait:last-child{padding-top:.35em}
+}
+@media(max-height:555px) and (orientation:landscape),(max-width:720px) and (orientation:landscape){
+ .sheet.roster{font-size:clamp(11px,min(2vw,3.35vh),15px)}
+ .roster .portrait{width:min(7em,17vh)}
+ .roster .crew-poster{padding:.31em 0 .4em}
+ .roster .crew-info b{font-size:1.13em}
+ .roster .crew-trait strong{font-size:1em}
 }

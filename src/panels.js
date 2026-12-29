@@ -4,6 +4,7 @@ import {btn,price,weather,icon} from './widgets.js'
 import {maps,mapFor} from './maps.js'
 import {mission,progress,scanSeconds} from './operations.js'
 import {taskBoard} from './task-board.js'
+import {portrait} from './portraits.js'
 
 export {btn,price,icon}
 export function tile(item,count=0,action=''){
@@ -111,6 +112,28 @@ function debrief(r){
    ${stars.length?'<div>'+I('Star')+'新星章 · '+stars.join(' / ')+'</div>':''}
    ${daily?.length?'<div>'+I('ListChecks')+'每日 · '+daily.join('　')+'</div>':''}</div>`
 }
+function roster(selected){
+ const cards=heroes.map((hero,i)=>{
+   const active=skills[i]
+   return `<button type="button" data-do="member:${i}" class="crew-card ${hero.kind}" aria-pressed="${i===selected}">
+     <span class="crew-poster">${portrait(hero.kind)}
+       ${i===selected?'<span class="crew-check">'+I('Check')+'已选</span>':''}
+     </span>
+     <span class="crew-info">
+       <b>${hero.name}<span role="img" aria-label="生命 ${hero.hp}">${I('Heart')}${hero.hp}</span></b>
+       <span class="crew-trait">
+         <strong><em>主动</em>${active.name}<span role="img" aria-label="冷却 ${active.cd} 秒">${I('Clock3')}${active.cd} 秒</span></strong>
+         ${active.hint}
+       </span>
+       <span class="crew-trait">
+         <strong><em>被动</em>${hero.skill}</strong>${hero.hint}
+       </span>
+     </span>
+   </button>`
+ })
+ return '<div class="crew-grid">'+cards.join('')+'</div><p>按 C 或点技能按钮发动技能。轻点大厅队员打招呼，拖动可旋转。</p>'
+}
+
 export function dialog(id,s,r){
  let title,part,footer='',header='',moneyBar=false,narrow=false
  switch(id){
@@ -123,8 +146,7 @@ export function dialog(id,s,r){
  case 'settings':
    title='游戏设置';narrow=true
    part=[['sound','Volume2','游戏音效'],['shake','Zap','镜头震动'],['quality','Settings2','渲染画质'],['fps','Timer','显示帧率']].map(([key,ico,name])=>'<div class="row">'+I(ico)+'<div>'+name+'</div>'+btn('toggle:'+key,key==='quality'?s[key]?'精细':'流畅':s[key]?'开启':'关闭',s[key]?'green':'plain',name+'切换')+'</div>').join('')+'<p>进度保存在当前浏览器。设备发热或帧率偏低时可切换为流畅画质。</p>';break
- case 'hero':title='选择队员'
-   part='<div class="trio">'+heroes.map((h,i)=>btn('member:'+i,I(['Zap','Send','Shield'][i])+'<b>'+h.name+'</b><small>生命 '+h.hp+' · '+h.hint+'</small><strong>'+skills[i].name+'</strong><small>'+skills[i].hint+'</small>','option '+(s.hero===i?'equipped':''))).join('')+'</div><p>按 C 或点击技能按钮发动主动技能。拖动大厅角色可以旋转查看装备。</p>';break
+ case 'hero':title='选择队员';part=roster(s.hero);break
  case 'store':{
    title='物资仓库';moneyBar=true
    part=stats([['出击',s.raids],['成功撤离',s.wins],['击败守卫',s.kills],['单局最高',money(s.best)]])
@@ -153,6 +175,6 @@ export function dialog(id,s,r){
    else part+='<p>下次试试搜索金色补给箱，或挑战'+r.map.bossZone+'的队长。</p>'
    footer=btn('home',I('House')+'返回大厅','plain')+btn('start',I('RotateCcw')+'再次行动','gold');break
  }
- const layout=narrow?'small':id==='mode'?'atlas':id==='map'?'tactical':['tasks','career','journey'].includes(id)?'orders':''
+ const layout=narrow?'small':id==='hero'?'roster':id==='mode'?'atlas':id==='map'?'tactical':['tasks','career','journey'].includes(id)?'orders':''
  return `<div class="shade"><section role="dialog" aria-label="${title}" class="sheet ${layout}"><header><h2>${title}</h2>${header}${moneyBar?price(s.coins):''}${id==='end'?'':icon('close','X','关闭')}</header><article>${part}</article>${footer?'<footer>'+footer+'</footer>':''}</section></div>`
 }
