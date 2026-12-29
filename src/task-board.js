@@ -5,18 +5,28 @@ import {btn, price} from './widgets.js'
 import {dailyTasks} from './daily.js'
 import {mission, scanSeconds} from './operations.js'
 
-const badges = ['成功撤离', '完成委托', '击败队长并撤离']
+const badges = [['撤离', '成功撤离'], ['委托', '完成委托'], ['击败队长', '击败队长并撤离']]
 const ready = task => !task.claimed && task.progress >= task.goal
 
-function assignments(tasks, daily) {
+export function rewardSummary(tasks) {
   const completed = tasks.filter(task => task.progress >= task.goal).length
+  const available = tasks.filter(ready).reduce((sum, task) => sum + task.reward, 0)
+  const total = tasks.reduce((sum, task) => sum + task.reward, 0)
+  return {completed, available, total}
+}
+
+function assignments(tasks, daily) {
+  const {completed, available, total} = rewardSummary(tasks)
+  const payout = available ? '可领取' : tasks.every(task => task.claimed) ? '已领完' : '总奖励'
   const note = daily
-    ? '本地零点刷新，请及时领奖。倒地或超时仍计搜索和击败，放弃不计。'
-    : '跨局累计，进度不重置。每项奖励只能领取一次。'
+    ? '本地零点刷新。倒地或超时仍计搜索和击败，放弃不计。'
+    : '跨局保留进度，每项奖励可领取一次。'
   return `<div class="order-note">
     <b>${I('CircleCheck')}完成 ${completed} / ${tasks.length}</b>
+    <strong class="${available ? 'ready' : ''}">${payout}${price(available || total)}</strong>
     <span>${note}</span>
-  </div>` + tasks.map(task => {
+  </div>
+  <div class="order-list ${daily ? '' : 'career-list'}">` + tasks.map(task => {
     const {title, desc, icon, reward, goal, claimed} = task
     const progress = Math.min(task.progress, goal)
     const cmd = (daily ? 'claimday:' : 'claim:') + task.id
@@ -36,35 +46,52 @@ function assignments(tasks, daily) {
       </div>
       <div class="order-payout">${price(reward)}${status}</div>
     </section>`
-  }).join('')
+  }).join('') + '</div>'
 }
 
-function journey(s) {
+export function missionLog(s) {
   const selected = mapFor(s.mapId)
   const ordered = [selected, ...maps.filter(map => map !== selected)]
   const mode = modes[s.mode]
-  const earned = (map, i) => (s.medals?.[map.id] || 0) & (1 << i)
-  const count = maps.reduce((n, map) => n + badges.filter((_, i) => earned(map, i)).length, 0)
+  const entries = ordered.map(map => {
+    const stars = badges.map((_, i) => !!(s.medals?.[map.id] & (1 << i)))
+    return {map, job:mission(map, mode.mult), current:map === selected, stars, complete:stars.every(Boolean)}
+  })
+  const earned = entries.reduce((sum, entry) => sum + entry.stars.filter(Boolean).length, 0)
+  return {entries, mode, earned, total:entries.length * badges.length, complete:entries.filter(entry => entry.complete).length}
+}
+
+function journey(s) {
+  const {entries, mode, earned, total, complete} = missionLog(s)
+  // Filters are local to the open board. Only the pickmap button changes the save.
+  const filters = [['all','全部',entries.length], ['missing','待集齐',entries.length-complete], ['full','已集齐',complete]]
   return `<div class="order-note">
-    <b class="order-total">${I('Star')}全图 ${count} / ${maps.length * badges.length}</b>
-    <span>星章可分局点亮。${mode.level}难度委托赏金在撤离后自动到账。</span>
-  </div>` + ordered.map(map => {
-    const job = mission(map, mode.mult)
-    const current = map === selected
-    const stars = badges.map((label, i) => {
-      const lit = earned(map, i)
-      const text = (lit ? '已点亮 · ' : '待点亮 · ') + label
-      return `<span role="img" class="${lit ? 'lit' : ''}" aria-label="${text}" title="${text}">${I('Star')}${label}</span>`
+    <b class="order-total">${I('Star')}星章 ${earned} / ${total}</b>
+    <strong>${mode.level} · 赏金 ×${mode.mult}</strong>
+    <span>在青圈停留 ${scanSeconds} 秒激活委托。撤离后结算赏金，星章可分局点亮。</span>
+  </div>
+  <div class="order-filters" role="radiogroup" aria-label="按星章筛选战场">
+    ${filters.map(([id,label,count]) => `<label>
+      <input type="radio" name="medals" value="${id}" ${id === 'all' ? 'checked' : ''} ${count ? '' : 'disabled'}>
+      <span>${label} ${count}</span>
+    </label>`).join('')}
+  </div>
+  <div class="order-list mission-list">` + entries.map(({map, job, current, stars, complete}) => {
+    const stamps = badges.map(([name, label], i) => {
+      const text = (stars[i] ? '已点亮 · ' : '待点亮 · ') + label
+      return `<span role="img" class="${stars[i] ? 'lit' : ''}" aria-label="${text}" title="${text}">${I('Star')}${name}</span>`
     }).join('')
-    return `<section class="order-mission ${current ? 'selected' : ''}">
+    const target = job.kind === 'deliver' ? '' : `<span>${job.action}</span>`
+    const exit = job.exit == null ? '任意出口' : '从'+map.exits[job.exit].name
+    return `<section class="order-mission ${current ? 'selected' : ''}" data-stars="${complete ? 'full' : 'missing'}">
       ${mapArt(s.mode, map.id, 'journey')}
-      <b class="order-title">${map.name} · ${job.title}</b>
+      <div class="order-title"><b>${map.name}</b>${job.title}</div>
       ${price(job.reward)}
-      <div class="order-route">在${job.site.name}停留 ${scanSeconds} 秒 → ${job.objective}${job.exit == null ? ' → 撤离' : ''}</div>
-      <div class="order-stars">${stars}</div>
+      <div class="order-route"><span>${job.site.name}</span>${target}<span class="${job.exit == null ? '' : 'required'}">${exit}撤离</span></div>
+      <div class="order-stars">${stamps}</div>
       ${btn('pickmap:'+map.id, current ? I('Check')+'已选' : '选用', current ? 'green' : 'plain', '选用'+map.name)}
     </section>`
-  }).join('')
+  }).join('') + '</div>'
 }
 
 export function taskGroups(s) {

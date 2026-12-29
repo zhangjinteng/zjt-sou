@@ -26,8 +26,6 @@ h1 span{color:#ffdb37;text-shadow:0 .14rem #ff8c24,.07rem .38rem var(--ink)}
 .price{display:inline-flex;gap:.42em;align-items:center;font-weight:950;white-space:nowrap;font-variant-numeric:tabular-nums}
 .coin{width:1.38em}
 .mapart{width:100%;overflow:hidden}
-.level{padding:.2rem .66rem .24rem;border-radius:.45rem;color:#fff;background:#12836f;box-shadow:inset 0 0 0 .116rem #63e7b4,0 .14rem #052c38}
-.d1{background:#c5551a;box-shadow:inset 0 0 0 .12rem #ffce64}.d2{background:#a64172;box-shadow:inset 0 0 0 .12rem #ff9cd5}
 .gold,.launch{background:linear-gradient(#ffe673 0%,#ffcf29 52%,#ffb71a 54%,#ffc32b 100%);box-shadow:inset 0 .25rem #fff6a1,inset 0 -.44rem #ea790d,var(--low)}
 @keyframes go{50%{translate:.35rem 0}}
 #toast{position:absolute;top:16%;left:50%;translate:-50% -15%;font-size:1.26rem;padding:.78rem 1.6rem;background:#10283ff2;color:#fff6cc;box-shadow:0 .26rem 0 #05192fa1;border-radius:3rem;opacity:0;transition:opacity .2s,translate .2s;text-align:center;max-width:85%;width:max-content}
@@ -52,105 +50,21 @@ h3{margin:1.38rem 0 .66rem;font-size:1.34rem}
 .plain,.gold,.green,.quiet{gap:.48rem;font-size:1.32rem;padding:.83rem 1.48rem 1.04rem;border-radius:.92rem;font-weight:900}
 .green{background:#56dab7;box-shadow:inset 0 .2rem #abffe4,inset 0 -.35rem #1daa96,var(--low)}
 .quiet{opacity:.65;font-size:1.18rem}
-.trio,.steps,.stats,.items,.bindings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.88rem}
-.option,.steps>div,.item,.stats>div,.row,.blank{display:flex;flex-direction:column;align-items:center;gap:.49rem;border:2px solid #d3d6c7;border-radius:1rem;padding:1.1rem .43rem;background:#fffef7;text-align:center}
-.option{padding:.57rem .4rem;overflow:hidden;gap:.6rem}
-.option b,.option strong{display:flex;align-items:center;justify-content:center;gap:.44rem;font-size:1.22rem}
-.option>.lucide,.steps svg{color:#177e83;width:3.6rem;height:3.6rem;margin:.8rem 0}
-.option small,.steps small,.row small,.stats small,.blank small{color:#576a78}
-.option strong{color:#27465b;width:100%;background:#e6efea;border-radius:.63rem;min-height:2.87rem;font-size:1.12rem}
-.option.equipped{background:#fff4bf;border-color:#e49f1f;box-shadow:inset 0 0 0 .14rem #ffdb47}
-.equipped strong{background:#ffd348;color:#312a1d}
-.sheet.atlas{width:min(74rem,94vw)}
-.atlas article{padding:1.22rem 1.4rem 1.46rem}
-.shuffle{color:#fff4bd;gap:.48rem;font-size:1.13rem;border-radius:2rem;border:.13rem solid #9facad;padding:.54rem 1rem;background:#ffffff0b}
-.terrains{grid-template-columns:repeat(5,minmax(0,1fr));gap:.75rem}
-.terrains label,.difficulties label{cursor:pointer;position:relative;display:flex;min-width:0}
-.terrains .plan-card{padding:.29rem .29rem .39rem;gap:.32rem}
-.terrains .plan-card b{font-size:1.29rem}
-.briefing{grid-column:span 2;display:flex;justify-content:center;flex-direction:column;padding:.7rem 1.22rem;gap:.55rem;color:#1a545c;background:#dfefe6;border:.15rem dashed #88b9aa;border-radius:1rem}
-.briefing b,.briefing small{display:flex;align-items:center;gap:.63rem}
-.briefing b{font-size:1.19rem}
-.briefing small{color:#295961;font-size:1.06rem}
-.briefing svg{color:#168273}
-.trio input{position:absolute;opacity:0;width:1px;height:1px}
-.plan-card{width:100%;display:flex;position:relative;flex-direction:column;align-items:center;text-align:center;gap:.48rem;padding:.45rem .45rem .85rem;overflow:hidden;border:.2rem solid #c2cdc9;border-radius:1.12rem;background:#fffef7;box-shadow:0 .22rem #dfe1cf;transition:background .15s,border-color .15s}
-.plan-card .mapart{border-radius:.61rem;aspect-ratio:340/116}
-.plan-card b{font-size:1.55rem;display:flex;align-items:center;justify-content:center;gap:.45rem}
-.plan-card small{color:#476375;font-size:1.04rem;text-wrap:balance}
-.plan-card i{display:none;position:absolute;top:.48rem;right:.48rem;border:.15rem solid var(--ink);background:var(--yellow);border-radius:50%;padding:.18rem;font-size:1rem}
-.plan-card i svg{stroke-width:4}
-.trio input:focus-visible+.plan-card{outline:3px solid #12778d;outline-offset:1px}
-@media(hover:hover){.trio label:hover .plan-card{border-color:#47999e}}
-.trio input:checked+.plan-card{border-color:#e18a11;background:#fff1b4;box-shadow:0 .22rem #cb7403,inset 0 0 0 .12rem #ffd74b}
-.trio input:checked+.plan-card i{display:grid}
-.difficulties .plan-card{padding:.75rem .32rem;gap:.33rem}
-.difficulties .plan-card b{font-size:1.27rem}
-.difficulties .level{font-size:1rem}
-.difficulties .plan-card strong{font-size:1.16rem;color:#90601e}
-.captain{display:flex;align-items:center;gap:.55rem;font-size:1.17rem;color:#496478}
-.captain svg{color:#ba4931}.captain b{color:var(--ink)}
-@media(orientation:portrait){
- .terrains{grid-template-columns:repeat(3,minmax(0,1fr));gap:.99rem}
- .terrains .plan-card{padding:.38rem .38rem .57rem;gap:.49rem}
- .terrains .plan-card b,.shuffle,.atlas h3,.atlas .captain{font-size:1.58rem}
- .briefing b{font-size:1.43rem}
- .briefing small{font-size:1.22rem}
- .atlas .briefing{padding:.6rem .85rem}
- .atlas footer .gold{min-height:5rem}
- .shuffle{padding:.75rem 1.25rem}
-}
-@media(max-width:600px) and (orientation:portrait){
- .difficulties .plan-card{padding:1.15rem .1rem .8rem}
- .difficulties .plan-card b{flex-direction:column;gap:.55rem;font-size:1.45rem}
- .difficulties .plan-card b svg{display:none}
- .difficulties .plan-card small{font-size:1.14rem}
- .difficulties .plan-card i{font-size:.83rem;right:.25rem;top:.25rem}
- .difficulties .level,.difficulties .plan-card strong{font-size:1.29rem}
-}
-@media(max-height:555px) and (orientation:landscape){
- .sheet.atlas{width:min(95vw,108rem)}
- .atlas article{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:1.65rem;align-items:stretch}
- .atlas .threat{display:flex;flex-direction:column}
- .atlas h3{margin:0 0 .55rem;font-size:1.58rem}
- .difficulties{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);flex:1}
- .terrains .plan-card{justify-content:center}
- .terrains .plan-card b,.atlas .gold{font-size:1.85rem}
- .plan-card small,.difficulties .level{font-size:1.44rem}
- .difficulties .plan-card b,.difficulties .plan-card strong,.captain,.briefing b,.shuffle{font-size:1.68rem}
- .difficulties .plan-card{gap:.22rem;justify-content:center}
- .atlas header .round{width:4.35rem;height:4.35rem}
- .shuffle{padding:.74rem 1.5rem}
- .atlas footer .gold{min-height:5.15rem}
- .destination>span{font-size:1.45rem}
-}
-.option .gunart{width:89%}
-.row{display:flex;gap:1rem;flex-direction:row;text-align:left;padding:.72rem 1.16rem}
-.row+.row{margin-top:.62rem}
-.row div{flex:1}
-.row>svg{width:2.23rem;height:2.23rem;color:#256981}
-.row button{padding:.52rem 1.22rem .69rem;min-width:8rem;font-size:1.11rem;margin-bottom:.22rem}
-.row b{display:flex;gap:.67rem;align-items:center}
-.row .price{font-size:1.12rem;color:#694c15}
-.stack,.blank{display:flex;flex-direction:column;gap:1.28rem}
-.blank{padding:1.6rem;border:none;margin-top:1rem;background:transparent;gap:.42rem}
-.blank svg{width:9rem}
-.stats,.bindings{grid-template-columns:repeat(4,1fr);font-size:1.4rem}
+.stats,.items{display:grid;gap:.88rem}
+.item,.stats>div{display:flex;flex-direction:column;align-items:center;gap:.49rem;border:2px solid #d3d6c7;border-radius:1rem;padding:1.1rem .43rem;background:#fffef7;text-align:center}
+.stats small{color:#576a78}
+.stack{display:flex;flex-direction:column;gap:1.28rem}
+.stats{grid-template-columns:repeat(4,1fr);font-size:1.4rem}
 .stats>div{padding:.9rem 0;background:#ebece0;border:none}
 .items{grid-template-columns:repeat(5,1fr);margin-top:1rem}
 .item{gap:.22rem;padding:.95rem .16rem .6rem;font-size:1rem;min-height:7.8rem;position:relative}
 .item>svg{height:2.65rem;width:2.65rem;margin:.25rem auto}
-.item .price,.task .price{font-size:.99rem}
+.item .price{font-size:.99rem}
 .item sup{position:absolute;top:.18rem;right:.37rem}
 .empty{opacity:.46;justify-content:center;border-style:dashed}
 .lost{opacity:.65;filter:grayscale(.75)}
 .tier0{color:#3a655d;background:#e2f4df;border-color:#93c9a8}.tier1{color:#22548a;background:#d7f0ff;border-color:#78b2d7}.tier2{color:#734782;background:#f2dfff;border-color:#b387cb}.tier3{color:#975217;background:#ffedac;border-color:#d19b40}
-.steps>div{padding:1rem;text-align:left}
-.steps>div b{color:#1e6c71;font-size:1.44rem}
-.bindings{gap:.76rem;margin-top:1.33rem}
-.bindings>div{display:flex;align-items:center;gap:.56rem;font-size:1rem}
 kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-align:center;background:#fff9eb;color:#153044;padding:0 .46em;border-radius:.41em;box-shadow:0 .16em #aab9bb}
-.bindings kbd{border:1px solid #b3bdb7}
 .outcome{display:flex;justify-content:center;align-items:center;gap:.76rem;margin-bottom:1.4rem;font-size:1.4rem}
 .outcome>svg{color:#dc8b11;height:2.7rem;width:2.7rem}
 #bigmap{width:min(59vh,100%);display:block;margin:auto;border-radius:1.05rem}
@@ -206,8 +120,6 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
  .sheet{width:94vw}
  .sheet article,.sheet footer{padding:1.32rem}
  .items{grid-template-columns:repeat(4,1fr)}
- .option small,.row small,.steps small{white-space:normal}
- .bindings{grid-template-columns:repeat(2,1fr)}
  .timer{top:13rem;left:1.7rem;transform:none}
  .hints{display:none}
  #toast{top:20%}
@@ -215,10 +127,10 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
 }
 @media(max-height:555px) and (orientation:landscape){
  :root{font-size:clamp(6px,1.67vh,9px)}
+ .destination>span{font-size:1.45rem}
  .sheet{width:min(93vw,73rem);font-size:1.66rem}
  .sheet.small{width:52rem}
- .sheet small,.sheet .option strong,.sheet .row button,.sheet p,.sheet .item,.sheet .bindings>div,.sheet .gold,.sheet .plain{font-size:1.42rem}
- .row{padding:.72rem 1.4rem}
+ .sheet small,.sheet p,.sheet .item,.sheet .gold,.sheet .plain{font-size:1.42rem}
  #actions{bottom:15%}
  .vital{width:19rem}
  .playing #toast{font-size:clamp(11px,1.45rem,13px);padding:.45rem 1rem;max-width:clamp(50%,100% - 43rem,90%)}
@@ -235,32 +147,11 @@ kbd{font:bold .91em/1.65 system-ui;display:inline-block;min-width:1.65em;text-al
 @media(max-width:600px) and (orientation:portrait){
   .sheet.small{width:92vw}
   .sheet header .round{width:4.2rem;height:4.2rem}
-  .sheet p,.sheet small,.sheet .price,.sheet .bindings>div{font-size:1.34rem}
-  .sheet .option small{font-size:1.19rem;line-height:1.45}
-  .sheet .option b{font-size:1.28rem}
-  .sheet .row,.sheet .option strong,.sheet .plain,.sheet .gold,.sheet .green{font-size:1.51rem}
+  .sheet p,.sheet small,.sheet .price{font-size:1.34rem}
+  .sheet .plain,.sheet .gold,.sheet .green{font-size:1.51rem}
   .sheet .quiet{font-size:1.42rem}
   .sheet .stack button{min-height:5rem}
   .sheet .item{font-size:1.23rem}
-  .sheet .row.task small{font-size:1.16rem}
-  .steps>div{padding:.69rem}
 }
 .meter{position:absolute;pointer-events:none;top:.52rem;left:50%;transform:translateX(-50%);font:900 .85rem/1 ui-monospace,monospace;color:white;text-shadow:0 1px 3px #000,0 0 5px #000}
 .playing .meter{top:auto;bottom:.36rem;left:.65rem;transform:none}
-@media(max-width:600px){
- .atlas .briefing{padding:.4rem .55rem}
- .atlas .briefing small{font-size:clamp(9px,3.05vw,1.39rem);gap:.34rem}
-}
-@media(max-height:640px) and (orientation:portrait){
- .atlas .terrains{gap:.58rem}
- .atlas .terrains .plan-card{padding:.26rem;gap:.22rem}
- .atlas .difficulties .plan-card{padding:.66rem .1rem;gap:.22rem}
- .atlas .difficulties .plan-card b{gap:.35rem}
- .atlas h3{margin:.72rem 0 .45rem}
- .atlas article{padding:.9rem}
-}
-@media(max-height:345px) and (orientation:landscape){
- .atlas article{gap:1rem;padding:.86rem 1.2rem 1.1rem;grid-template-columns:minmax(0,1fr) 20rem}
- .atlas .difficulties .plan-card{padding:.51rem .15rem}
- .atlas .difficulties i{right:.22rem;top:.22rem;font-size:.87rem}
-}

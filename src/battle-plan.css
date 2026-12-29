@@ -1,0 +1,147 @@
+.sheet.atlas{width:min(96vw,74em)}
+.shuffle{display:flex;align-items:center;gap:.42em;padding:.48em .86em;min-height:37px;color:#fff4b4;font-size:1em}
+.atlas article{display:grid;grid-template-columns:1.68fr 1fr;gap:1.12em}
+.terrains,.difficulties{display:grid;gap:.71em}
+.terrains{grid-template-columns:repeat(4,minmax(0,1fr));align-content:stretch}
+.terrains label,.difficulties label{position:relative;display:flex;cursor:pointer}
+.plan-card{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:.26em;
+ position:relative;background:var(--panel);border:2px solid var(--line);border-radius:.83em;
+ box-shadow:0 .15em #11253523;transition:background .16s,border-color .16s,transform .16s;
+}
+.terrains .plan-card{padding:.28em .28em .36em}
+.terrain-art{width:100%;aspect-ratio:340/116;border-radius:.48em;overflow:hidden;display:grid;place-items:center;grid-template-rows:minmax(0,1fr)}
+.terrains b{font-size:1.04em}
+.plan-card i{
+ display:none;position:absolute;top:.06em;right:.06em;place-items:center;
+ background:#ffcd2c;border:.16em solid var(--ink);border-radius:50%;width:1.75em;height:1.75em
+}
+.plan-card i svg{stroke-width:4;width:1.15em;height:1.15em}
+.plan-stars{font-size:.89em;letter-spacing:.13em;line-height:1;color:#906121}
+.atlas input:checked+.plan-card{border-color:#d78308;background:#fff2b6;box-shadow:inset 0 0 0 1px #ffcb27,0 .16em #b26c02}
+.atlas input:checked+.plan-card i{display:grid}
+.star-key{grid-column:span 3;display:flex;align-items:center;justify-content:center;gap:.77em;border-radius:.8em;background:#efeada;color:#5e5d4e;font-size:.93em;line-height:1.65}
+.star-key svg{width:2.1em;height:2.1em;fill:#ffd342;color:#9b6412;rotate:-12deg}
+.plan-side{display:flex;flex-direction:column;gap:.9em}
+.briefing{border:var(--rim);border-radius:1em;background:var(--panel);overflow:hidden;flex:auto;display:flex;flex-direction:column}
+.scenery{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-start;flex-direction:column;justify-content:end;gap:.21em;padding:.8em 1em;color:white;text-shadow:0 .1em .16em #051a37;aspect-ratio:340/116}
+.scenery .mapart,.scenery:after{position:absolute;inset:0;z-index:-1}
+.scenery:after{content:'';background:linear-gradient(20deg,#061e34ed,#061e34a3 39%,transparent 80%)}
+.scenery b{font-size:1.52em}
+.scenery span{font-size:.91em}
+.plan-info{display:grid;align-content:center;gap:.47em;padding:.87em 1em;flex:auto}
+.plan-info b,.plan-info div,.itinerary,.difficulties b{display:flex;align-items:center;gap:.37em}
+.plan-info b{font-size:1.08em;line-height:1.4;color:var(--jade)}
+.plan-info .price{margin-left:auto;color:#814c0d}
+.plan-info p{color:#244c62}
+.plan-info div{color:var(--muted);font-size:.92em}
+.plan-info div:first-of-type{padding-top:.56em;border-top:2px dashed #ced9d4}
+.plan-info div svg{color:#0c8578}
+.plan-info div:last-child svg{color:#b74227}
+.plan-info div strong{color:var(--ink);margin-right:.28em}
+.difficulties{grid-template-columns:repeat(3,minmax(0,1fr));gap:.44em}
+.difficulties label{--tone:#027565}
+.difficulties label:nth-child(2){--tone:#ab4113}
+.difficulties label:nth-child(3){--tone:#8e3260}
+.difficulties b{color:var(--tone);font-size:1.08em}
+.difficulties .plan-card{padding:.63em .1em}
+.difficulties .plan-card>span{font-size:.89em;color:var(--muted)}
+.difficulties strong{font-size:.94em}
+.difficulties .plan-card i{font-size:.76em;top:-.3em;right:-.14em}
+.itinerary{font-size:1.06em;color:#24435b}
+.itinerary svg{color:var(--jade)}
+.atlas footer button{min-width:10em}
+@media(hover:hover){
+ .atlas label:hover .plan-card{transform:translateY(-.12em);border-color:#148581}
+}
+@media(max-width:980px){
+ .atlas article{grid-template-columns:1.4fr 1fr;gap:.89em}
+ .terrains{gap:.54em}
+ .star-key{font-size:.89em;gap:.36em}
+ .star-key svg{width:1.5em}
+ .plan-info{padding:.69em;gap:.42em}
+}
+@media(max-width:800px) and (orientation:portrait),(max-width:630px){
+ .atlas article{display:block}
+ .terrains{margin-bottom:.85em}
+ .plan-side{gap:.68em}
+ .briefing{display:grid;grid-template-columns:36% 1fr}
+ .scenery{aspect-ratio:auto;align-self:stretch;padding:.64em}
+ .scenery .mapart{height:100%;min-width:100%;width:auto;left:50%;translate:-50%}
+ .plan-info{gap:.26em}
+ .plan-info div:first-of-type{padding-top:.34em}
+ .difficulties .plan-card{display:grid;grid-template-columns:auto auto;align-content:center;gap:.16em .6em}
+ .star-key{padding:.45em}
+}
+@media(max-width:540px){
+ .terrains{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .terrains b{font-size:1em}
+ .terrains .plan-card{display:grid;grid-template-columns:1fr auto;gap:.35em .16em}
+ .terrains .terrain-art{grid-column:span 2}
+ .plan-stars{font-size:.77em;letter-spacing:0}
+ .plan-card i{font-size:.86em}
+ .star-key{grid-column:span 2;font-size:.86em;text-wrap:balance;text-align:center;padding:.43em}
+ .star-key svg,.scenery{display:none}
+ .briefing{display:block}
+ .plan-info{padding:.58em .74em}
+ .plan-info p{font-size:.94em}
+ .difficulties .plan-card{display:flex;padding-block:.46em}
+ .itinerary{font-size:1em}
+ .atlas footer button{min-width:8.6em;padding-inline:.75em}
+}
+@media(max-width:375px){
+ .terrains .plan-card{display:flex;gap:.15em}
+ .terrains .terrain-art{max-height:2em}
+ .terrains b{font-size:.93em}
+ .plan-stars{font-size:.8em}
+ .shuffle{padding-inline:.62em}
+ .itinerary svg{display:none}
+}
+@media(max-height:555px) and (min-width:631px){
+ .atlas article{grid-template-columns:1.5fr 1fr;overflow:hidden;min-height:0}
+ .terrains,.plan-side{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;padding:.43em;align-content:start}
+ .atlas article{padding:.35em;gap:.07em}
+ .terrains{gap:.35em}
+ .atlas .plan-card{gap:.07em}
+ .atlas .terrains .plan-card{padding:.14em .25em .24em}
+ .atlas .terrains .terrain-art{height:clamp(19px,calc(24vh - 72px),52px)}
+ .terrains .plan-card i{font-size:.78em}
+ .terrains .plan-card{display:grid;grid-template-columns:1fr auto;gap:.28em .1em}
+ .terrains .terrain-art{grid-column:span 2}
+ .terrains b{font-size:.93em}
+ .plan-stars{font-size:.77em;letter-spacing:0}
+ .plan-side{gap:.46em;justify-content:space-between}
+ .plan-side .briefing,.difficulties{flex-shrink:0}
+ .plan-info{gap:.17em;padding:.4em .62em}
+ .plan-info div:first-of-type{padding-top:.31em}
+ .plan-info p{line-height:1.34}
+ .scenery{aspect-ratio:auto;padding:.44em .64em;flex-direction:row;align-items:center;justify-content:start;gap:.56em}
+ .scenery b{font-size:1.25em}
+ .scenery span{font-size:.86em}
+ .star-key{line-height:1.4;text-align:center}
+ .plan-side .briefing{flex-grow:1}
+ .difficulties b{font-size:1em}
+}
+@media(max-height:390px) and (min-width:631px){
+ .atlas article{padding-block:.14em}
+ .atlas .plan-side,.atlas .terrains{padding-block:.3em}
+ .atlas .difficulties .plan-card{padding-block:.22em;line-height:1.26}
+ .plan-info div:first-of-type{padding-top:.21em}
+ .scenery{padding-block:.26em}
+}
+@media(max-height:555px) and (min-width:631px) and (max-width:779px){
+ .atlas .terrains b{font-size:.9em}
+ .atlas .terrains .plan-stars{font-size:.7em;letter-spacing:-.04em}
+ .atlas .terrains .plan-card{padding-inline:.09em;grid-template-columns:minmax(0,1fr) auto}
+ .atlas .terrains b{white-space:nowrap}
+ .star-key{font-size:.82em}
+ .star-key svg,.difficulties b svg{display:none}
+ .difficulties .plan-card>span{font-size:.84em}
+ .scenery span{font-size:.82em}
+ .scenery b{font-size:1.08em;white-space:nowrap}
+}
+@media(max-width:345px){
+ .difficulties b svg{display:none}
+ .difficulties .plan-card i{right:.1em;top:.1em}
+ .difficulties .plan-card{padding-block:.3em}
+}

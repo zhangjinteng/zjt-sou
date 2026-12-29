@@ -1,4 +1,3 @@
-.map-stars{position:absolute;top:.58rem;left:.58rem;border-radius:.42rem;background:#0c293ff0;color:#ffdc58;font-size:1rem;line-height:1.42;padding:0 .36rem}
 .tracker{display:flex;width:100%;gap:.35em;color:#83f2ff;margin-top:.46em;padding:.56em 0 .08em;border-top:1px solid #71d8fa45;font-size:.88em}
 .tracker b{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .touch .tracker{font-size:1em}

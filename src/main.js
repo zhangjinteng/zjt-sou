@@ -1,7 +1,9 @@
 import {Raid,modes,heroes,loot,guns,contracts,cost,fresh,credit,clamp,clock,money} from './game.js'
 import {I,coin} from './art.js'
 import {lobby,crew,dispatch,adjacentMap} from './lobby-ui.js'
-import {dialog,btn,icon,worth,updatePlan,routePanel} from './panels.js'
+import {dialog,btn,icon,routePanel} from './panels.js'
+import {worth,settingValue} from './dock.js'
+import {draftPlan,updatePlan} from './battle-plan.js'
 import {claimDaily} from './daily.js'
 import {navigate,updateNavigation} from './navigation.js'
 import {pinAt} from './route.js'
@@ -46,15 +48,55 @@ function clearInput(from,to){
  touch.reset();controls.reset(from,to)
  mouse=drag=null
 }
-function show(id=''){
+let opener,dirtyLobby=false,backdrop
+function show(id='',action=''){
+ const previous=modal
  clearInput(modal,id)
  if(id==='map')navigate(run)
- const y=modal===id?panel.querySelector('article')?.scrollTop:0
- modal=id;panel.innerHTML=id?dialog(id,s,run):''
+ const article=panel.querySelector('article')
+ const y=modal===id?article?.scrollTop:0
+ const html=id?dialog(id,s,run,document.body.classList.contains('touch')):''
+ const orders=['tasks','journey','career']
+ const retab=orders.includes(id)&&orders.includes(modal)
+ // Keep the window mounted across purchases and tab changes.
+ if(id&&panel.querySelector('.dock')&&(modal===id||retab)){
+   const template=document.createElement('template')
+   template.innerHTML=html
+   const next=template.content
+   article.replaceChildren(...next.querySelector('article').childNodes)
+   article.scrollTop=y
+   panel.querySelector('header .price')?.replaceWith(next.querySelector('header .price'))
+   panel.querySelector('footer')?.replaceWith(next.querySelector('footer'))
+ }else panel.innerHTML=html
+ modal=id
  ui.inert=!!id
  game.classList.toggle('obscured',!!id)
- if(y)panel.querySelector('article').scrollTop=y
+ if(!id){
+   if(dirtyLobby&&!run)renderLobby()
+   dirtyLobby=false
+   if(previous&&!run)ui.querySelectorAll('button')[opener]?.focus({preventScroll:true})
+   opener=undefined
+   return
+ }
+ const sheet=panel.querySelector('.dock')
+ if(sheet){
+   const focus=action&&sheet.querySelector('[data-do="'+action+'"]')
+   const target=focus||(retab&&sheet.querySelector('nav .current'))||sheet
+   target.focus({preventScroll:true})
+   if(id==='mode')sheet.querySelector('[name="mapId"]:checked').parentElement.scrollIntoView({block:'nearest'})
+ }
  if(id==='map')radar($('bigmap'),run,view.island.terrain,true)
+}
+function cycleFocus(e){
+ const sheet=panel.querySelector('.dock')
+ if(!sheet)return
+ const items=[...sheet.querySelectorAll('button:enabled,input:checked:enabled')].filter(el=>el.getClientRects().length)
+ const first=items[0],last=items.at(-1),current=document.activeElement
+ if(current===sheet||!sheet.contains(current)||current===(e.shiftKey?first:last)){
+   e.preventDefault()
+   const target=e.shiftKey?last:first
+   target?.focus()
+ }
 }
 // Keep the paused map open while adjusting a route. Do not reset held keys.
 function setRoute(mode,pin){
@@ -169,7 +211,7 @@ function hudUpdate(){
  if(r.time-radarTime>.076){radar($('mini'),r,view.island.terrain);radarTime=r.time}
 }
 function transact(n){
- if(s.coins<n){message('金币不足，试试出售仓库物资');return false}
+ if(s.coins<n){message('还差 '+money(n-s.coins)+' 金币，可在仓库出售物资');return false}
  s.coins-=n;sound('buy');return true
 }
 function doAction(action){
@@ -207,36 +249,47 @@ function doAction(action){
    s.mapId=adjacentMap(s.mapId,i).id
    break
  case 'sound':s.sound=!s.sound;if(s.sound)sound('click');break
- case 'toggle':s[arg]=+!s[arg];if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent='';}if(arg==='quality'){view.resize();view.render(0)}if(arg==='sound'&&s.sound)sound('click');break
+ case 'toggle':{
+   s[arg]=+!s[arg]
+   if(arg==='fps'){sampling=performance.now();frames=0;meter.textContent=''}
+   if(arg==='quality'){view.resize();view.render(0)}
+   if(arg==='sound'&&s.sound)sound('click')
+   const control=panel.querySelector('[data-do="'+action+'"]')
+   control.setAttribute('aria-checked',!!s[arg])
+   control.querySelector('strong').textContent=settingValue(arg,s[arg])
+   break}
  case 'difficulty':
    if(!modes[i]||s.mode===i)return
    s.mode=i
    break
  case 'confirmplan':
-   s.mapId=panel.querySelector('[name="mapId"]:checked').value
-   s.mode=Number(panel.querySelector('[name="mode"]:checked').value)
+   Object.assign(s,draftPlan(panel))
    show();break
  case 'next':case 'prev':case 'member':
    s.hero=id==='member'?i:(s.hero+(id==='next'?1:heroes.length-1))%heroes.length
    sound('hero');view.select();show();break
- case 'sell':if(s.stock[i]>0){s.stock[i]--;s.coins+=loot[i].price;sound('buy')}break
+ case 'sell':if(s.stock[i]>0){s.stock[i]--;s.coins+=loot[i].price;sound('buy');message(loot[i].name+'  +'+money(loot[i].price)+' 金币')}break
  case 'sellall':s.coins+=worth(s);s.stock.fill(0);sound('buy');message('全部物资已出售');break
  case 'gun':
    if(!s.unlocked.includes(i)){if(!transact(guns[i].price))return;s.unlocked.push(i)}
    s.weapon=i;view.select();message('已装备'+guns[i].name);break
- case 'upgrade':if(s[arg]<4&&transact(cost(s[arg])))s[arg]++;else return;break
+ case 'upgrade':if(s[arg]<4&&transact(cost(s[arg])))s[arg]++;else return;message('强化成功 · Lv.'+s[arg]);break
  case 'claim':{
    const c=contracts[i]
    if(s[c[2]]>=c[3]&&!s.claimed.includes(i)){
      s.coins+=c[4];s.claimed.push(i);sound('buy');message('已领取 '+money(c[4])+' 金币')
    }break}
  }
- persist();if(!run)renderLobby(id)
- if(modal)show(modal)
+ persist()
+ if(modal){
+   if(!run)dirtyLobby=true
+   if(id!=='toggle')show(modal,action)
+ }else if(!run)renderLobby(id)
 }
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('pointerdown',e=>{
  if(!started)return
+ backdrop=e.target.classList.contains('shade')&&e.button===0?e.target:null
  audio.unlock()
  if(e.pointerType==='touch'&&!document.body.classList.contains('touch')){
    document.body.classList.add('touch');view.navLayout=null
@@ -257,6 +310,7 @@ document.addEventListener('pointermove',e=>{
  if(ready&&e.target===world&&e.pointerType==='mouse')mouse=[e.clientX,e.clientY]
 })
 function release(e){
+ if(e.target!==backdrop||e.type==='pointercancel')backdrop=null
  if(drag?.id===e.pointerId){
    if(e.type==='pointerup'&&!modal&&!drag.moved&&view.greet(e.clientX,e.clientY))sound('hero')
    drag=null
@@ -268,15 +322,20 @@ document.addEventListener('pointercancel',release)
 document.addEventListener('lostpointercapture',release)
 document.addEventListener('click',e=>{
  if(touch.suppressClick(e))return
- const a=e.target.closest('button')?.dataset.do
+ const button=e.target.closest('button'),a=button?.dataset.do
  if(a==='fire')return // Pointer capture owns this button, including its release.
- if(a){sound('click');doAction(a)}
- else if(e.target.classList.contains('shade')&&modal!=='end')dismiss()
+ if(a){
+   if(!run&&!modal)opener=[...ui.querySelectorAll('button')].indexOf(button)
+   sound('click');doAction(a)
+ }else if(e.target===backdrop&&modal!=='end')dismiss()
+ backdrop=null
 })
 document.addEventListener('keydown',e=>{
  if(!started)return
  if(e.altKey||e.ctrlKey||e.metaKey)return
  const k=e.code
+ if(modal&&k==='Tab')cycleFocus(e)
+ if(modal&&e.repeat&&e.key==='Enter')e.preventDefault()
  if((ready&&!modal&&['Space','Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))||modal==='bag'&&k==='Tab')e.preventDefault()
  if(e.repeat)return
  audio.unlock()
