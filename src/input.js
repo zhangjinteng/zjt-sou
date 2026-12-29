@@ -3,25 +3,25 @@ const overlay = id => id === 'map' || id === 'bag'
 
 export function createControls(){
   const keys = new Set(), pressed = new Set()
-  const input = {x:0,z:0,assist:false,fire:false,aim:undefined}
+  const input = {x:0,z:0,fire:false,single:false,aim:undefined}
 
   function down(code,modal=''){
+    if(!directions.includes(code))return
     if(!modal){
       // Keep the latest tap if two different directions both end before a tick.
-      if(directions.includes(code))for(const key of directions)if(!keys.has(key))pressed.delete(key)
+      for(const key of directions)if(!keys.has(key))pressed.delete(key)
       keys.add(code)
       pressed.add(code)
-    }else if(overlay(modal) && directions.includes(code)){
+    }else if(overlay(modal)){
       // A tap wholly inside an overlay must not move the player on return.
       keys.add(code)
     }
   }
   function reset(from,to){
-    if((from === '' && overlay(to)) || (overlay(from) && to === '')){
-      for(const key of keys)if(!directions.includes(key))keys.delete(key)
-    }else keys.clear()
+    const keepMoving=(from===''&&overlay(to))||(overlay(from)&&to==='')
+    if(!keepMoving)keys.clear()
     pressed.clear()
-    Object.assign(input,{x:0,z:0,assist:false,fire:false,aim:undefined})
+    Object.assign(input,{x:0,z:0,fire:false,single:false,aim:undefined})
   }
   const held = (...codes) => +codes.some(code=>keys.has(code)||pressed.has(code))
   const physical = (...codes) => +codes.some(code=>keys.has(code))

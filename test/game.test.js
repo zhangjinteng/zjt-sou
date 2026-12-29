@@ -116,6 +116,23 @@ test('cover blocks movement, target acquisition and rounds even at low frame rat
   assert.ok(raid.clear(raid.p.x, raid.p.z, .52))
 })
 
+test('aim, movement and nearby guards cannot fire the player weapon without the button',()=>{
+  const raid=solo()
+  const guard=raid.addEnemy(0,9)
+  guard.z=18
+  guard.frozen=5
+  assert.equal(raid.target(),guard)
+  simulate(raid,.4,{assist:true,aim:0,x:.1})
+  assert.equal(raid.p.ammo,raid.gun.mag)
+  assert.equal(raid.p.angle,0)
+  raid.step(1/60,{fire:true,aim:0})
+  assert.equal(raid.p.ammo,raid.gun.mag-1)
+  assert.ok(raid.shots[0].dz<-.95)
+  simulate(raid,.5,{aim:0})
+  assert.equal(raid.p.ammo,raid.gun.mag-1)
+  assert.ok(guard.health<guard.max)
+})
+
 test('each weapon can eliminate a guard, loot the drop and refill the magazine', () => {
   for (const [weapon, gun] of guns.entries()) {
     const raid = solo({...fresh(),weapon})
@@ -123,7 +140,7 @@ test('each weapon can eliminate a guard, loot the drop and refill the magazine',
     const guard = raid.enemies[0]
     guard.z = 18
     assert.equal(raid.target(),guard)
-    simulate(raid,1,{assist:true})
+    simulate(raid,1,{fire:true})
     assert.equal(raid.kills,1)
     assert.ok(guard.dead)
     const drop = raid.boxes.at(-1)
@@ -262,7 +279,7 @@ test('defeating the captain awards the crown only after collecting and extractin
   const captain = run.enemies[0]
   captain.z=18
   // At 686 HP the captain now takes more than one starter magazine.
-  simulate(run,6,{assist:true})
+  simulate(run,6,{fire:true})
   assert.equal(run.elite,1)
   const drop = run.boxes.at(-1)
   assert.ok(drop.boss && drop.drop)

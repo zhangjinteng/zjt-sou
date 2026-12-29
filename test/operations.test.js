@@ -26,7 +26,8 @@ function play(run){
    if(!p.reload&&!p.heal&&!run.search&&loot&&run.visible(p,target))run.interact()
    if(!enemy&&!run.search&&!p.heal&&!p.reload&&p.ammo<14)run.reload()
    const wait=run.search||stop||(fight&&enemy&&dist(p,enemy)<8)||d<.065
-   run.step(1/30,wait?{assist:true}:{assist:true,x:(step.x-p.x)/d,z:(step.z-p.z)/d})
+   const fire=!!enemy
+   run.step(1/30,wait?{fire}:{fire,x:(step.x-p.x)/d,z:(step.z-p.z)/d})
  }
  assert.equal(run.reason,'撤离',run.map.name+' · '+run.nav.label)
  assert.ok(run.kills>0&&op.activated&&op.ready&&op.complete)

@@ -11,13 +11,13 @@ for(const panel of ['map','bag']){
   test(panel+' retains held movement but never resumes firing',()=>{
     const c=createControls()
     c.down('KeyW');c.down('KeyD');c.down('KeyF')
-    c.pressed.add('fire');c.input.fire=true;c.input.assist=true
+    c.input.fire=true;c.input.single=true
     c.reset('',panel)
     c.down('KeyF',panel)
     c.reset(panel,'')
     assert.deepEqual(direction(c),[1,-1])
     assert.equal(c.input.fire,false)
-    assert.equal(c.input.assist,false)
+    assert.equal(c.input.single,false)
     assert.equal(c.held('KeyF','fire'),0)
     c.up('KeyW');c.up('KeyD')
     assert.deepEqual(direction(c),[0,0])
@@ -36,6 +36,16 @@ for(const panel of ['map','bag']){
     assert.deepEqual(direction(c),[0,0])
   })
 }
+
+test('keyboard input never triggers or buffers a shot',()=>{
+  const c=createControls()
+  for(const k of ['KeyF','Enter','Space','fire']){
+    c.down(k)
+    assert.equal(c.held(k),0)
+    assert.equal(c.input.fire,false)
+    assert.equal(c.input.single,false)
+  }
+})
 
 test('pause and focus loss clear all live and buffered input',()=>{
   const c=createControls()

@@ -28,16 +28,15 @@ const persist=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const sound=id=>{if(s.sound)audio.play(id,s.weapon)}
 if(matchMedia('(pointer:coarse)').matches||new URLSearchParams(location.search).get('touch')==='1')document.body.classList.add('touch')
 let view,run,modal='',drag,mouse,last=0,radarTime=-1,ready=false,started=false
-const controls=createControls(),{pressed,input,held}=controls
-let stick=null,trigger=false,shooter=null
+const controls=createControls(),{pressed,input}=controls
+let stick=null
 const touch=createTouchInput({
  action:key=>{sound('click');doAction(key)},
  move:v=>{
    stick=v
    const knob=$('knob')
    if(knob)knob.style.transform=v?'translate('+v.x*72+'%,'+v.z*72+'%)':''
- },
- fire:on=>{trigger=on;if(on)pressed.add('KeyF')}
+ }
 })
 const {message,pickup,clear:clearMessages}=createNotifications(text=>{
  $('toast').textContent=text
@@ -45,7 +44,7 @@ const {message,pickup,clear:clearMessages}=createNotifications(text=>{
 })
 function clearInput(from,to){
  touch.reset();controls.reset(from,to)
- mouse=drag=shooter=null
+ mouse=drag=null
 }
 function show(id=''){
  clearInput(modal,id)
@@ -130,7 +129,7 @@ function hud(){
  <div class="minitools">${icon('pause','Pause','暂停')}${btn('map','<canvas id="mini"></canvas><span>'+I('Maximize')+'</span>','radar','战术地图')}</div>
  <div class="gearhud">${btn('bag',T('bag')+I('Backpack')+'<b id="capacity"></b>','glass','背包')}
  ${btn('reload',T(['smg','shotgun','rifle'][s.weapon])+'<div><small>'+run.gun.name+' · '+run.gun.type+'</small><b id="ammo"></b></div>'+I('RefreshCw'),'glass ammo','点击弹药换弹')}</div>
- <div class="hints glass"><kbd>WASD</kbd>移动 <kbd>鼠标</kbd>射击 <kbd>F</kbd>自动射击 <kbd>E</kbd>搜索 <kbd>R</kbd>换弹 <kbd>Q</kbd>治疗 <kbd>C</kbd>技能 <kbd>空格</kbd>翻滚 <kbd>M</kbd>地图</div>
+ <div class="hints glass"><kbd>WASD</kbd>移动 <kbd>射击</kbd>点按单发，按住连射 <kbd>E</kbd>搜索 <kbd>R</kbd>换弹 <kbd>Q</kbd>治疗 <kbd>C</kbd>技能 <kbd>空格</kbd>翻滚 <kbd>M</kbd>地图</div>
  <div id="actions"><div id="bar" class="glass"><b id="progress"></b><div><i id="fill"></i></div></div>
  ${btn('search',T('search')+'<kbd>E</kbd>'+I('PackageOpen')+'<b id="searchlabel">搜索</b>','gold','搜索')}</div>
  <div class="pad" id="pad" aria-label="移动摇杆"><i></i><i></i><i></i><i></i><i id="knob"></i></div>
@@ -139,7 +138,7 @@ function hud(){
  ${btn('heal',T('heal')+I('BriefcaseMedical')+'<kbd>Q</kbd><b id="medcount"></b>','round heal','急救')}
  ${btn('roll',T('roll')+I('Zap')+'<kbd>空格</kbd><b id="cd"></b><small>翻滚</small>','round roll','翻滚')}
  ${btn('reload',T('reload')+'<small>换弹</small>','round reload-key','换弹')}
- ${btn('assist',T('fire')+I('Crosshair')+'<kbd>F</kbd>','round fire','按住自动射击')}</div>`
+ ${btn('fire',T('fire')+I('Crosshair')+'<small>射击</small>','round fire','射击')}</div>`
 }
 const set=(id,text)=>{const el=$(id);if(el.textContent!==String(text))el.textContent=text}
 function hudUpdate(){
@@ -183,7 +182,6 @@ function doAction(action){
  if(id==='roll'){controls.move(stick,true);return run.dodge(input.x,input.z)}
  if(id==='power')return run.activate()
  if(id==='heal')return run.heal()
- if(id==='assist')return
  if(id==='shuffle'){
    const choices=panel.querySelectorAll('[name="mapId"]:not(:checked)')
    const pick=choices[Math.floor(Math.random()*choices.length)]
@@ -238,10 +236,9 @@ document.addEventListener('pointerdown',e=>{
  }
  if(modal||e.button!==0)return
  if(ready&&touch.down(e))return
- if(e.target===world)world.setPointerCapture(e.pointerId)
- if(e.target!==world)return
- if(!run){drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:view.angle,moved:false};return}
- if(ready){shooter=e.pointerId;mouse=[e.clientX,e.clientY];input.fire=true;pressed.add('fire')}
+ if(e.target!==world||run)return
+ world.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:view.angle,moved:false}
 })
 document.addEventListener('pointermove',e=>{
  if(modal)return
@@ -250,7 +247,7 @@ document.addEventListener('pointermove',e=>{
    if(drag.moved)view.angle=drag.angle+(e.clientX-drag.x)*.013
  }
  if(touch.update(e))return
- if(ready&&(e.pointerType==='mouse'||shooter===e.pointerId))mouse=[e.clientX,e.clientY]
+ if(ready&&e.target===world&&e.pointerType==='mouse')mouse=[e.clientX,e.clientY]
 })
 function release(e){
  if(drag?.id===e.pointerId){
@@ -258,7 +255,6 @@ function release(e){
    drag=null
  }
  touch.release(e)
- if(shooter===e.pointerId){shooter=null;input.fire=false;if(e.pointerType!=='mouse')mouse=null}
 }
 document.addEventListener('pointerup',release)
 document.addEventListener('pointercancel',release)
@@ -266,7 +262,8 @@ document.addEventListener('lostpointercapture',release)
 document.addEventListener('click',e=>{
  if(touch.suppressClick(e))return
  const a=e.target.closest('button')?.dataset.do
- if(a){if(a!=='assist')sound('click');doAction(a)}
+ if(a==='fire')return // Pointer capture owns this button, including its release.
+ if(a){sound('click');doAction(a)}
  else if(e.target.classList.contains('shade')&&modal!=='end')dismiss()
 })
 document.addEventListener('keydown',e=>{
@@ -314,12 +311,9 @@ function tick(time){
  }
  if(ready){
    controls.move(stick)
-   input.assist=trigger||held('KeyF')
-   const firing=input.fire
-   if(pressed.has('fire'))input.fire=true
+   if(dt)touch.readFire(input)
    input.aim=mouse?view.aim(...mouse):undefined
    run.step(dt,input)
-   input.fire=firing
    if(dt)pressed.clear()
    hudUpdate()
  }

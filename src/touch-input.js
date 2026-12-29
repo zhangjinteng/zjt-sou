@@ -1,7 +1,8 @@
 const instant = new Set(['power','roll','heal','reload','search'])
 
-export function createTouchInput({action,move,fire}){
+export function createTouchInput({action,move}){
   const active = new Map()
+  let firing=false,pending=false
   // Older browsers send a MouseEvent after the primary finger lifts.
   const tapped = new WeakSet()
 
@@ -10,7 +11,7 @@ export function createTouchInput({action,move,fire}){
     const pad=e.target.closest('#pad'),el=pad||e.target.closest('button[data-do]')
     if(!el)return false
     const key=pad?'move':el.dataset.do
-    if(!pad&&key!=='assist'){
+    if(!pad&&key!=='fire'){
       if(!instant.has(key))return false
       if(e.pointerType!=='touch'){tapped.delete(el);return false}
       tapped.add(el)
@@ -21,7 +22,7 @@ export function createTouchInput({action,move,fire}){
     el.setPointerCapture(e.pointerId)
     el.classList.add('held')
     if(key==='move')update(e)
-    else if(key==='assist')fire(true)
+    else if(key==='fire')firing=pending=true
     else action(key) // Secondary touches don't reliably generate clicks.
     return true
   }
@@ -29,6 +30,8 @@ export function createTouchInput({action,move,fire}){
   function update(e){
     const a=active.get(e.pointerId)
     if(!a)return false
+    // With a second mouse button down, releasing the primary sends pointermove.
+    if(a.key==='fire'&&e.pointerType==='mouse'&&!(e.buttons&1))return release(e)
     if(a.key==='move'){
       const r=a.el.getBoundingClientRect()
       const x=2*(e.clientX-r.left)/r.width-1,z=2*(e.clientY-r.top)/r.height-1
@@ -38,15 +41,25 @@ export function createTouchInput({action,move,fire}){
     return true
   }
 
-  function release({pointerId}){
+  function release({pointerId,type}){
     const a=active.get(pointerId)
     if(!a)return false
     active.delete(pointerId)
     a.el.classList.remove('held')
     if(a.el.hasPointerCapture(pointerId))a.el.releasePointerCapture(pointerId)
     if(a.key==='move')move(null)
-    if(a.key==='assist')fire(false)
+    if(a.key==='fire'){
+      firing=false
+      if(type!=='pointerup')pending=false
+    }
     return true
+  }
+
+  // A full tap can land between two frames. Sample it once, never on cancellation.
+  function readFire(input){
+    input.fire=firing||pending
+    input.single=pending
+    pending=false
   }
 
   function suppressClick(e){
@@ -57,6 +70,7 @@ export function createTouchInput({action,move,fire}){
 
   function reset(){
     for(const pointerId of active.keys())release({pointerId})
+    pending=false
   }
-  return {down,update,release,suppressClick,reset}
+  return {down,update,release,readFire,suppressClick,reset}
 }

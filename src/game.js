@@ -365,9 +365,9 @@ export class Raid {
  step(dt,input){
   // Limit each simulation step independently of the display refresh rate.
   const ticks=Math.ceil(dt*75)
-  for(let i=0;i<ticks&&!this.closed;i++)this.advance(Math.min(dt/ticks,this.left),input)
+  for(let i=0;i<ticks&&!this.closed;i++)this.advance(Math.min(dt/ticks,this.left),input,i===0)
  }
- advance(dt,input){
+ advance(dt,input,first){
   if(dt<=0){this.finish('超时');return}
   this.time+=dt
   const p=this.p,g=this.gun
@@ -383,8 +383,7 @@ export class Raid {
   }
   for(const prop of ['hit','flash','fire','cd','cool','power'])p[prop]=Math.max(0,p[prop]-dt*(prop==='flash'?8:1))
   const x=input.x||0,z=input.z||0,vel=Math.hypot(x,z)
-  const target=input.assist?this.target():null
-  const fire=input.fire||(input.assist&&target)
+  const fire=input.fire,target=fire?this.target():null
   if(target)p.angle=Math.atan2(target.x-p.x,target.z-p.z)
   else if(Number.isFinite(input.aim))p.angle=input.aim
   else if(vel)p.angle=Math.atan2(x,z)
@@ -415,7 +414,8 @@ export class Raid {
    if(s.box!==this.nearest)this.search=null
    else if((s.elapsed+=dt)>=s.dur){this.search=null;this.collect(s.box)}
   }
-  if(fire&&afterShot>EPS&&!this.search&&!p.reload){
+  // A new press can fire once even when a slow frame spans several shots.
+  if(fire&&(!input.single||first)&&afterShot>EPS&&!this.search&&!p.reload){
    if(p.ammo){
     this.fire(p,p.angle)
     p.fire-=afterShot
